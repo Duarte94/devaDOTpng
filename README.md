@@ -30,7 +30,8 @@ Double-click **`tag-artworks.bat`** (or run `pnpm tag-artworks`) to open a local
 - Drag & drop images (or use **+ Agregar archivos**) to copy them into `artworks-src/`.
 - Set title, date (newest artworks are shown first in Gallery/Fanarts), toggle tags, and mark fanarts with the author field (empty = Gallery, filled = Fanarts). Imported files keep their original modified date automatically; you can override the date per artwork.
 - Create new tags on the fly (e.g. `Renamon`); they are saved in `src/api/data/tags.json`, remain available for future artworks, and automatically appear as gallery filters once used.
-- **Upload to R2** runs the upload pipeline from the app and updates `src/api/artworks.generated.json`.
+- **Upload to R2** runs the upload pipeline from the app and updates `src/api/artworks.generated.json`. Every uploaded `thumb`/`full` WebP gets a baked-in diagonal **DEVAMON** watermark (source PNGs stay untouched); R2 keys live under the versioned `v2/` prefix.
+- Gallery/lightbox artwork images block right-click, drag and mobile long-press (deterrent only; the watermark is the real protection).
 - Artworks tagged `nsfw` are uploaded/stored but excluded from the public gallery and fanarts APIs.
 
 After uploading, commit and push the updated manifest and tags catalog. See `docs/upload-artworks.md` for the CLI pipeline.

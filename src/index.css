@@ -31,6 +31,13 @@ ul {
   list-style: none;
 }
 
+.protected-art {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
 .glass {
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(16px);

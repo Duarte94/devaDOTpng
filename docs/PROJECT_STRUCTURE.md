@@ -127,7 +127,7 @@ Generic `useQuery<T>(queryFn, deps)` returning `{ data, loading, error, retry }`
 - **`Button.tsx`** — `variant` = `primary` | `secondary` | `ghost`; renders `<Link>` if `to`, `<a>` if `href` (supports `rel`, `target`), else `<button>`; supports `disabled`.
 - **`FilterBar.tsx`** — Toggle chips for the active tag set; labels via `tagLabels` import.
 - **`GlassCard.tsx`** — Thin wrapper applying the `.glass` class.
-- **`Lightbox.tsx`** — Focus-trapped full-screen image overlay with caption (title, username, tags), prev/next navigation (buttons + ←/→ keys, wrapping), Escape to close and scroll lock on `#main-scroll`.
+- **`Lightbox.tsx`** — Focus-trapped full-screen image overlay with caption (title + username, no tags), prev/next navigation (buttons + ←/→ keys, wrapping), Escape to close and scroll lock on `#main-scroll`.
 - **`Pagination.tsx`** — First/Prev/`current/total`/Next/Last controls.
 - **`SectionTitle.tsx`** — Heading prefixed with cyan `// ` (renders `h1`/`h2`/`h3`).
 - **`QueryError.tsx`** — Shared error message with a "Try again" retry button, used by pages when `useQuery` fails.
@@ -146,16 +146,16 @@ Two distinct sources:
 ### Upload pipeline (`scripts/upload-artworks.mjs`)
 - Reads raw images recursively from `artworks-src/` (gitignored; supported: png/jpg/jpeg/webp/avif/tiff).
 - Optional `artworks-src/manifest.json` array maps `{file, title?, tags?, username?}`; `username` presence routes the item to **fanarts** vs **gallery**.
-- For each image, `sharp` produces **thumb** (512w, q80) and **full** (1600w, q90) WebP variants.
-- Uploads both to R2 (`<slug>-thumb.webp` / `<slug>-full.webp`) with `Cache-Control: public, max-age=31536000, immutable`; idempotent (skips if both already exist via `HeadObjectCommand`).
+- For each image, `sharp` produces **thumb** (512w, q80) and **full** (1600w, q90) WebP variants; both get the baked-in diagonal `DEVAMON` watermark (SVG pattern composite).
+- Uploads both to R2 under the versioned `v2/` prefix (`v2/thumb-<slug>.webp` / `v2/full-<slug>.webp`) with `Cache-Control: public, max-age=31536000, immutable`; idempotent (skips if both already exist via `HeadObjectCommand`). Bump `KEY_PREFIX` in `upload-artworks.mjs` to force reprocessing all images.
 - Writes `src/api/artworks.generated.json` consumed by `mockData.ts`.
 - **Current state:** the committed manifest is `[]` (no artworks uploaded yet) — Gallery/Fanarts show the inline sample seed under the `UnderConstruction` overlay until the script is run.
 
 ### Manifest entry shape
 ```json
-{ "id": "...", "title": "...", "image": "<CDN>/full-….webp",
-  "thumb": "<CDN>/thumb-….webp", "tags": ["..."], "username": "...",
-  "width": 1920, "height": 2560 }
+{ "id": "...", "title": "...", "image": "<CDN>/v2/full-….webp",
+  "thumb": "<CDN>/v2/thumb-….webp", "tags": ["..."], "username": "...",
+  "date": "2026-10-07", "width": 1920, "height": 2560 }
 ```
 
 ## Styling

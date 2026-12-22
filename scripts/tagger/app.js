@@ -253,6 +253,7 @@ function renderDetail() {
           <span>Fecha <em>(ordena la galería: más nueva primero)</em></span>
           <input id="dateInput" class="input" type="date" value="${esc(file.date || '')}" />
         </label>
+        <p class="hint">Las versiones que se suben a R2 llevan la marca de agua <strong>DEVAMON</strong> horneada en el WebP (los originales quedan intactos).</p>
 
         <div class="field">
           <span>Tags</span>

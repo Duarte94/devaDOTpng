@@ -14,6 +14,8 @@ const OUTPUT_PATH = join(ROOT, 'src', 'api', 'artworks.generated.json')
 
 const THUMB_WIDTH = 512
 const FULL_WIDTH = 1600
+const KEY_PREFIX = 'v2'
+const WATERMARK_TEXT = 'DEVAMON'
 
 const {
   R2_ACCOUNT_ID,
@@ -114,6 +116,34 @@ async function checkExists(key) {
   }
 }
 
+function watermarkSvg(width, height) {
+  const fontSize = Math.max(20, Math.round(Math.min(width, height) * 0.082))
+  const tileWidth = Math.round(fontSize * 6.2)
+  const tileHeight = Math.round(fontSize * 3.2)
+  const letterSpacing = Math.round(fontSize * 0.08)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+    <defs>
+      <pattern id="wm" width="${tileWidth}" height="${tileHeight}" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+        <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="${fontSize}" letter-spacing="${letterSpacing}" fill="#ffffff" fill-opacity="0.16">${WATERMARK_TEXT}</text>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#wm)"/>
+  </svg>`
+  return Buffer.from(svg)
+}
+
+async function makeWatermarkedVariant(srcBuffer, maxWidth, quality) {
+  const resized = await sharp(srcBuffer)
+    .resize(maxWidth, null, { fit: 'inside', withoutEnlargement: true })
+    .png()
+    .toBuffer({ resolveWithObject: true })
+  const overlay = watermarkSvg(resized.info.width, resized.info.height)
+  return sharp(resized.data)
+    .composite([{ input: overlay, blend: 'over' }])
+    .webp({ quality })
+    .toBuffer()
+}
+
 async function uploadBuffer(key, buffer, contentType) {
   await s3.send(new PutObjectCommand({
     Bucket: R2_BUCKET,
@@ -154,8 +184,8 @@ for (const filePath of sourceFiles) {
     : formatDateLocal(statSync(filePath).mtime)
   const id = uniqueId(slugify(title) || stem, usedIds)
 
-  const thumbKey = `thumb-${stem}.webp`
-  const fullKey = `full-${stem}.webp`
+  const thumbKey = `${KEY_PREFIX}/thumb-${stem}.webp`
+  const fullKey = `${KEY_PREFIX}/full-${stem}.webp`
   const thumbUrl = `${CDN_BASE_URL}/${thumbKey}`
   const fullUrl = `${CDN_BASE_URL}/${fullKey}`
 
@@ -178,14 +208,8 @@ for (const filePath of sourceFiles) {
   const height = srcMeta.height ?? undefined
 
   const [thumbBuffer, fullBuffer] = await Promise.all([
-    sharp(srcBuffer)
-      .resize(THUMB_WIDTH, null, { fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toBuffer(),
-    sharp(srcBuffer)
-      .resize(FULL_WIDTH, null, { fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 90 })
-      .toBuffer(),
+    makeWatermarkedVariant(srcBuffer, THUMB_WIDTH, 80),
+    makeWatermarkedVariant(srcBuffer, FULL_WIDTH, 90),
   ])
 
   console.log(`  ${relPath} → generating variants (${width}x${height})`)

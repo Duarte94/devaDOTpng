@@ -101,7 +101,10 @@ export default function Lightbox({ items, index, onClose, onIndexChange }: Props
               transition={{ duration: 0.25, ease: 'easeOut' }}
               src={current.image}
               alt={current.title}
-              className="max-h-[80vh] max-w-[90vw] object-contain rounded-2xl"
+              draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
+              className="protected-art max-h-[80vh] max-w-[90vw] object-contain rounded-2xl"
             />
             <div className="text-center">
               <p className="text-white font-semibold text-sm md:text-base">{current.title}</p>

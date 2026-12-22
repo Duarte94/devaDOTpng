@@ -45,7 +45,13 @@ React 19 + TypeScript + Vite + Tailwind CSS v4. react-router-dom v7 for SPA navi
 
 ## Image Hosting
 
-High-resolution artwork is hosted on **Cloudflare R2** (S3-compatible, free egress), served through Cloudflare CDN at `https://cdn.devamon.com.ar`. Site chrome (hero, banners, logo) remains bundled in the repo. R2 is set up: bucket `deva-artworks`, public custom domain `cdn.devamon.com.ar` (plus `r2.dev` fallback), and an Object Read & Write API token stored in local `.env` (gitignored).
+High-resolution artwork is hosted on **Cloudflare R2** (S3-compatible, free egress), served through Cloudflare CDN at `https://cdn.devamon.com.ar`. Site chrome (hero, banners, logo) remains bundled in the repo. R2 is set up: bucket `deva-artworks`, public custom domain `cdn.devamon.com.ar`, and an Object Read & Write API token stored in local `.env` (gitignored). The `r2.dev` public URL is disabled.
+
+**Content protection:**
+- `upload-artworks.mjs` bakes a diagonal `DEVAMON` watermark (via `sharp` SVG composite) into both `thumb` and `full` WebP variants; keys use the `v2/` prefix (`v2/thumb-*.webp`, `v2/full-*.webp`). Bump `KEY_PREFIX` to force a re-encode/re-upload of all artworks.
+- Frontend: artwork images in `ArtworkGrid`/`Lightbox` block context menu, drag and mobile callout (`.protected-art` in `src/index.css`) — deterrent only.
+- Cloudflare zone `devamon.com.ar`: WAF custom rule `CDN hotlink protection` blocks `cdn.devamon.com.ar` requests unless `Referer` is `devamon.com.ar` (allows localhost/127.0.0.1 for local tests); Response Header Transform Rule `CDN X-Robots-Tag header` sets `X-Robots-Tag: noai, noimageai, noimageindex`; AI Crawl Control blocks Training and Agents (Search allowed); Bot Fight Mode and AI Labyrinth enabled. `public/robots.txt` disallows common AI crawlers.
+- Direct CDN URLs opened without a site Referer return 403 by design (the site itself loads images with the proper Referer).
 
 ### Upload workflow
 
