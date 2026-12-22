@@ -28,7 +28,7 @@ corepack pnpm exec wrangler dev
 Double-click **`tag-artworks.bat`** (or run `pnpm tag-artworks`) to open a local tagging app (`127.0.0.1` only — never deployed):
 
 - Drag & drop images (or use **+ Agregar archivos**) to copy them into `artworks-src/`.
-- Set title, toggle tags, and mark fanarts with the author field (empty = Gallery, filled = Fanarts).
+- Set title, date (newest artworks are shown first in Gallery/Fanarts), toggle tags, and mark fanarts with the author field (empty = Gallery, filled = Fanarts). Imported files keep their original modified date automatically; you can override the date per artwork.
 - Create new tags on the fly (e.g. `Renamon`); they are saved in `src/api/data/tags.json`, remain available for future artworks, and automatically appear as gallery filters once used.
 - **Upload to R2** runs the upload pipeline from the app and updates `src/api/artworks.generated.json`.
 - Artworks tagged `nsfw` are uploaded/stored but excluded from the public gallery and fanarts APIs.

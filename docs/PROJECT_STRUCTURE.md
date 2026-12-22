@@ -90,7 +90,7 @@ Defined in `src/App.tsx` (all wrapped in `<MotionConfig>` and a `bg-black` flex 
 ### `src/api/` layer
 
 - **`types.ts`** — Shared interfaces:
-  - `ArtworkItem` — `id`, `title`, `image` (required) + optional `thumb`, `tags`, `username`, `width`, `height`.
+  - `ArtworkItem` — `id`, `title`, `image` (required) + optional `thumb`, `tags`, `username`, `date` (`YYYY-MM-DD`), `width`, `height`. Public gallery/fanart lists are sorted newest first (`sortArtworksNewestFirst` in `data.ts`; undated items go last).
   - `PriceTier`, `PriceCategory` (`{title, prices: PriceTier[]}`), `PatreonTier` (`{name, description, price, highlighted}`), `CommissionStatus` (`open | closed | waitlist`), `WaitlistResponse` (`{status, slots, total, entries}`), and `Paginated<T>` (`{items, total, page, perPage}`).
 - **`client.ts`** — Single `axios` instance with `baseURL: import.meta.env.VITE_API_URL ?? '/api'`.
 - **`data/` + `data.ts`** — Single source of truth shared by the Worker and dev mocks: `prices.json`, `extras.json`, `patreon-tiers.json`, `waitlist.json` (status + entries editable per commit) and `artworks.generated.json`. `galleryArtworks` filters out items with `username`; `fanartArtworks` keeps them.

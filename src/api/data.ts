@@ -23,8 +23,22 @@ export function isPublicArtwork(item: ArtworkItem): boolean {
   return !item.tags?.some((tag) => (HIDDEN_PUBLIC_TAGS as readonly string[]).includes(tag))
 }
 
-export const galleryArtworks = artworks.filter((a) => !a.username && isPublicArtwork(a))
-export const fanartArtworks = artworks.filter((a) => a.username && isPublicArtwork(a))
+export function sortArtworksNewestFirst(items: ArtworkItem[]): ArtworkItem[] {
+  const dateOf = (item: ArtworkItem) =>
+    item.date && /^\d{4}-\d{2}-\d{2}/.test(item.date) ? item.date : ''
+  return [...items].sort((a, b) => {
+    const byDate = dateOf(b).localeCompare(dateOf(a))
+    if (byDate !== 0) return byDate
+    return a.title.localeCompare(b.title) || a.id.localeCompare(b.id)
+  })
+}
+
+export const galleryArtworks = sortArtworksNewestFirst(
+  artworks.filter((a) => !a.username && isPublicArtwork(a)),
+)
+export const fanartArtworks = sortArtworksNewestFirst(
+  artworks.filter((a) => a.username && isPublicArtwork(a)),
+)
 export const pricesData = pricesJson as PriceCategory[]
 export const commissionExtrasData = extrasJson as CommissionExtra[]
 export const patreonTiersData = patreonTiersJson as PatreonTier[]

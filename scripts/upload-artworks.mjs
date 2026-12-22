@@ -98,6 +98,13 @@ function uniqueId(baseId, usedIds) {
   return id
 }
 
+function formatDateLocal(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 async function checkExists(key) {
   try {
     await s3.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key: key }))
@@ -142,6 +149,9 @@ for (const filePath of sourceFiles) {
   const title = meta.title || parse(relPath).name
   const tags = meta.tags || []
   const username = meta.username || undefined
+  const date = typeof meta.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meta.date)
+    ? meta.date
+    : formatDateLocal(statSync(filePath).mtime)
   const id = uniqueId(slugify(title) || stem, usedIds)
 
   const thumbKey = `thumb-${stem}.webp`
@@ -155,7 +165,7 @@ for (const filePath of sourceFiles) {
     if (thumbExists && fullExists) {
       console.log(`  SKIP  ${relPath} — both variants already on R2`)
       skipped++
-      outputEntries.push({ id, title, image: fullUrl, thumb: thumbUrl, tags: tags.length ? tags : undefined, username, width: undefined, height: undefined })
+      outputEntries.push({ id, title, image: fullUrl, thumb: thumbUrl, tags: tags.length ? tags : undefined, username, date, width: undefined, height: undefined })
       continue
     }
   } catch {
@@ -190,10 +200,18 @@ for (const filePath of sourceFiles) {
     thumb: thumbUrl,
     tags: tags.length ? tags : undefined,
     username,
+    date,
     width,
     height,
   })
 }
+
+outputEntries.sort(
+  (a, b) =>
+    String(b.date || '').localeCompare(String(a.date || '')) ||
+    a.title.localeCompare(b.title) ||
+    a.id.localeCompare(b.id),
+)
 
 writeFileSync(OUTPUT_PATH, JSON.stringify(outputEntries, null, 2) + '\n', 'utf-8')
 console.log(`\nDone. Uploaded: ${uploaded}, Skipped: ${skipped}`)

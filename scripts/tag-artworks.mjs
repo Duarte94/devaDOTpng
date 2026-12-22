@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createServer } from 'http'
 import { createHash } from 'crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'fs'
 import { basename, extname, join, relative, resolve, sep } from 'path'
 import { fileURLToPath } from 'url'
 import { spawn } from 'child_process'
@@ -68,6 +68,17 @@ function defaultTitle(file) {
   return basename(file, extname(file))
 }
 
+function formatDateLocal(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function isDateString(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+}
+
 function loadManifestMap() {
   const raw = readJson(MANIFEST_PATH, [])
   const map = new Map()
@@ -125,11 +136,13 @@ function getState() {
   const manifest = loadManifestMap()
   const files = listArtworkFiles().map((file) => {
     const entry = manifest.get(file) || {}
+    const fileDate = formatDateLocal(statSync(join(SRC_DIR, file)).mtime)
     return {
       file,
       title: typeof entry.title === 'string' && entry.title ? entry.title : defaultTitle(file),
       tags: Array.isArray(entry.tags) ? entry.tags.filter((tag) => typeof tag === 'string') : [],
       username: typeof entry.username === 'string' ? entry.username : '',
+      date: isDateString(entry.date) ? entry.date : fileDate,
     }
   })
   let generatedCount = 0
@@ -159,10 +172,18 @@ function saveArtwork(body) {
   )
 
   const manifest = loadManifestMap()
+  const existing = manifest.get(file)
+  const fileDate = formatDateLocal(statSync(safeResolve(file)).mtime)
+  const date = isDateString(body?.date)
+    ? body.date
+    : isDateString(existing?.date)
+      ? existing.date
+      : fileDate
   const entry = { file }
   if (title && title !== defaultTitle(file)) entry.title = title
   if (tags.length) entry.tags = tags
   if (username) entry.username = username
+  entry.date = date
 
   if (Object.keys(entry).length === 1) manifest.delete(file)
   else manifest.set(file, entry)
@@ -215,7 +236,7 @@ async function previewBuffer(fullPath, width) {
   return buffer
 }
 
-function importFile(name, buffer) {
+function importFile(name, buffer, lastModified) {
   mkdirSync(SRC_DIR, { recursive: true })
   const unsafeChars = '<>:"|?*'
   let safeName = basename(String(name ?? '').replace(/\\/g, '/'))
@@ -237,7 +258,16 @@ function importFile(name, buffer) {
     counter++
   }
   if (!buffer || buffer.length === 0) throw new HttpError(400, 'El archivo está vacío.')
-  writeFileSync(join(SRC_DIR, candidate), buffer)
+  const target = join(SRC_DIR, candidate)
+  writeFileSync(target, buffer)
+  if (Number.isFinite(lastModified) && lastModified > 0) {
+    try {
+      const when = new Date(lastModified)
+      utimesSync(target, when, when)
+    } catch {
+      // Keeping the current mtime is fine; the date can still be edited in the GUI.
+    }
+  }
   return candidate
 }
 
@@ -364,8 +394,9 @@ async function handle(req, res) {
     }
     if (pathname === '/api/import') {
       const name = url.searchParams.get('name') || 'artwork'
+      const lastModified = Number(url.searchParams.get('mtime'))
       const buffer = await readBody(req, 200 * 1024 * 1024)
-      const file = importFile(name, buffer)
+      const file = importFile(name, buffer, lastModified)
       sendJson(res, 200, { ok: true, file })
       return
     }

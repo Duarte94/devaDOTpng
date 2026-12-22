@@ -108,9 +108,6 @@ export default function Lightbox({ items, index, onClose, onIndexChange }: Props
               {current.username && (
                 <p className="text-cyan text-xs md:text-sm mt-1">{current.username}</p>
               )}
-              {current.tags && current.tags.length > 0 && (
-                <p className="text-white/50 text-xs mt-1">{current.tags.join(' · ')}</p>
-              )}
             </div>
           </div>
 

@@ -49,7 +49,7 @@ High-resolution artwork is hosted on **Cloudflare R2** (S3-compatible, free egre
 
 ### Upload workflow
 
-**GUI (recommended):** double-click `tag-artworks.bat` (or `pnpm tag-artworks`) → drag & drop artworks, set titles/tags/fanart author, add new tags (persisted in `src/api/data/tags.json`), then click **Subir a R2** to run the upload pipeline. The `nsfw` tag hides an artwork from the public APIs while keeping it in the manifest/R2.
+**GUI (recommended):** double-click `tag-artworks.bat` (or `pnpm tag-artworks`) → drag & drop artworks, set titles/tags/fanart author/date (newest first), add new tags (persisted in `src/api/data/tags.json`), then click **Subir a R2** to run the upload pipeline. The `nsfw` tag hides an artwork from the public APIs while keeping it in the manifest/R2. Dates come from the manifest `date` (`YYYY-MM-DD`) or the source file mtime; imports preserve the original `lastModified`.
 
 **CLI:**
 1. Add your raw artwork PNGs to `artworks-src/` (gitignored).

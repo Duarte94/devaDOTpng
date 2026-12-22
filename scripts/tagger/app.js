@@ -108,6 +108,7 @@ async function saveArtwork(fileName, showStatus = true) {
     title: file.title,
     tags: [...file.tags],
     username: file.username,
+    date: file.date,
   })
   const previous = saveChains.get(fileName) || Promise.resolve()
   const next = previous
@@ -159,7 +160,12 @@ function renderStats() {
 function renderList() {
   const list = $('#artList')
   const query = app.search.trim().toLowerCase()
-  let files = app.files
+  let files = [...app.files].sort(
+    (a, b) =>
+      String(b.date || '').localeCompare(String(a.date || '')) ||
+      displayTitle(a).localeCompare(displayTitle(b)) ||
+      a.file.localeCompare(b.file),
+  )
   if (app.filter === 'untagged') files = files.filter((file) => file.tags.length === 0)
   if (query) {
     files = files.filter((file) => {
@@ -188,7 +194,7 @@ function renderList() {
           <img class="art-thumb" src="${previewUrl(file.file, 200)}" alt="" loading="lazy" />
           <span class="art-item-info">
             <span class="art-name">${esc(displayTitle(file))}</span>
-            <span class="art-file">${esc(file.file)}</span>
+            <span class="art-file">${esc(file.date || '')} · ${esc(file.file)}</span>
             <span class="mini-tags">${tagsHtml}</span>
           </span>
         </button>
@@ -243,6 +249,11 @@ function renderDetail() {
           <input id="titleInput" class="input" type="text" value="${esc(file.title)}" placeholder="${esc(defaultTitle(file.file))}" autocomplete="off" />
         </label>
 
+        <label class="field">
+          <span>Fecha <em>(ordena la galería: más nueva primero)</em></span>
+          <input id="dateInput" class="input" type="date" value="${esc(file.date || '')}" />
+        </label>
+
         <div class="field">
           <span>Tags</span>
           <div class="chips" id="tagChips">${chips}</div>
@@ -268,6 +279,7 @@ function renderDetail() {
 
 function bindDetailEvents(file) {
   const titleInput = $('#titleInput')
+  const dateInput = $('#dateInput')
   const usernameInput = $('#usernameInput')
   const tagChips = $('#tagChips')
   const newTagInput = $('#newTagInput')
@@ -279,6 +291,12 @@ function bindDetailEvents(file) {
   })
   titleInput?.addEventListener('blur', () => {
     renderList()
+  })
+
+  dateInput?.addEventListener('change', () => {
+    file.date = dateInput.value
+    renderList()
+    queueSave(file.file)
   })
 
   usernameInput?.addEventListener('input', () => {
@@ -370,7 +388,7 @@ async function importFiles(fileList) {
     for (const file of images) {
       showBanner(`Importando ${file.name}… (${imported + 1}/${images.length})`, 'info', 0)
       const buffer = await file.arrayBuffer()
-      const res = await api(`/api/import?name=${encodeURIComponent(file.name)}`, {
+      const res = await api(`/api/import?name=${encodeURIComponent(file.name)}&mtime=${file.lastModified || 0}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/octet-stream' },
         body: buffer,

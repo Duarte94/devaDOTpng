@@ -5,6 +5,8 @@ export interface ArtworkItem {
   thumb?: string
   tags?: string[]
   username?: string
+  /** Publication sort date (YYYY-MM-DD); newer artworks are shown first. */
+  date?: string
   width?: number
   height?: number
 }
