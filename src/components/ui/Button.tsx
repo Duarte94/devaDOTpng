@@ -10,9 +10,10 @@ interface Props {
   onClick?: () => void
   disabled?: boolean
   rel?: string
+  target?: string
 }
 
-export default function Button({ variant = 'primary', children, className = '', href, to, onClick, disabled, rel }: Props) {
+export default function Button({ variant = 'primary', children, className = '', href, to, onClick, disabled, rel, target }: Props) {
   const base = 'inline-flex items-center justify-center text-center font-bold rounded-xl transition-all duration-200 active:scale-95 no-underline'
 
   const styles: Record<string, string> = {
@@ -36,7 +37,7 @@ export default function Button({ variant = 'primary', children, className = '', 
   }
 
   if (href) {
-    return <a href={href} rel={rel} className={cls}>{children}</a>
+    return <a href={href} rel={rel} target={target} className={cls}>{children}</a>
   }
 
   return <button onClick={onClick} className={`${cls} cursor-pointer`}>{children}</button>

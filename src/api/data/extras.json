@@ -1,0 +1,5 @@
+[
+  { "label": "Extra character half/full", "percent": 50 },
+  { "label": "Headshot", "percent": 50 },
+  { "label": "2 or more headshots", "percent": 25 }
+]

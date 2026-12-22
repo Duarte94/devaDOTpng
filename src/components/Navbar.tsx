@@ -4,6 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import devasign from '../assets/devasign.svg'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useMobile } from '../hooks/useMobile'
+import { LINKS } from '../constants/links'
+
+const socials = [
+  { href: LINKS.discord, label: 'Discord', icon: 'fa-discord' },
+  { href: LINKS.instagram, label: 'Instagram', icon: 'fa-instagram' },
+  { href: LINKS.twitter, label: 'Twitter / X', icon: 'fa-x-twitter' },
+]
 
 const links = [
   { to: '/gallery', label: 'GALLERY' },
@@ -15,7 +22,7 @@ const links = [
 export default function Navbar() {
   const [open, setOpen] = useState(false)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const { containerRef, handleKeyDown } = useFocusTrap(open)
+  const { containerRef, handleKeyDown } = useFocusTrap<HTMLElement>(open)
   const isMobile = useMobile()
 
   useEffect(() => {
@@ -81,15 +88,11 @@ export default function Navbar() {
               </NavLink>
             ))}
             <div className="flex items-center gap-2 ml-4 pl-4 border-l border-white/10">
-              <a href="https://discord.gg/VNnxWzEF2F" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-9 h-9 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label="Discord">
-                <i className="fa-brands fa-discord fa-sm" />
-              </a>
-              <a href="https://www.instagram.com/deva.png/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-9 h-9 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label="Instagram">
-                <i className="fa-brands fa-instagram fa-sm" />
-              </a>
-              <a href="https://x.com/DevaMeeks" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-9 h-9 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label="Twitter / X">
-                <i className="fa-brands fa-x-twitter fa-sm" />
-              </a>
+              {socials.map((social) => (
+                <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-9 h-9 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label={social.label}>
+                  <i className={`fa-brands ${social.icon} fa-sm`} />
+                </a>
+              ))}
             </div>
           </div>
         )}
@@ -108,7 +111,7 @@ export default function Navbar() {
                 onClick={() => setOpen(false)}
               />
               <motion.aside
-                ref={containerRef as any}
+                ref={containerRef}
                 onKeyDown={handleKeyDown}
                 initial={{ x: '-100%' }}
                 animate={{ x: 0 }}
@@ -154,15 +157,11 @@ export default function Navbar() {
                 </div>
 
                 <div className="shrink-0 flex bg-[#0a0a0a] justify-center gap-4 p-2 border-t border-white/10">
-                  <a href="https://discord.gg/VNnxWzEF2F" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-11 h-11 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label="Discord">
-                    <i className="fa-brands fa-discord fa-sm" />
-                  </a>
-                  <a href="https://www.instagram.com/deva.png/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-11 h-11 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label="Instagram">
-                    <i className="fa-brands fa-instagram fa-sm" />
-                  </a>
-                  <a href="https://x.com/DevaMeeks" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-11 h-11 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label="Twitter / X">
-                    <i className="fa-brands fa-x-twitter fa-sm" />
-                  </a>
+                  {socials.map((social) => (
+                    <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-11 h-11 glass rounded-lg text-white/70 hover:text-cyan hover:border-cyan/30 transition-all duration-200 cursor-pointer" aria-label={social.label}>
+                      <i className={`fa-brands ${social.icon} fa-sm`} />
+                    </a>
+                  ))}
                 </div>
               </motion.aside>
             </>

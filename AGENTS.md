@@ -38,14 +38,14 @@ React 19 + TypeScript + Vite + Tailwind CSS v4. react-router-dom v7 for SPA navi
 
 ## CI / Deploy
 
-- **Deploy: Cloudflare Workers (static assets) via Workers Builds (Git integration)** — Worker `devadotpng`, live at `https://devamon.com.ar` (Custom Domain; `www.devamon.com.ar` 301-redirects to the apex). Push to `main` → production deploy; branches/PRs → preview builds. Build command `pnpm build`, deploy command `npx wrangler deploy`, build vars `PNPM_VERSION=9.15.9` and `NODE_VERSION=22` (the build image does not detect pnpm from the lockfile or `packageManager`).
-- Repo config lives in `wrangler.jsonc` (`assets.directory: ./dist`, `not_found_handling: "single-page-application"` — SPA routing for `BrowserRouter`; never add a `404.html`). Manual deploy: `pnpm deploy`. `pnpm-lock.yaml` is committed for reproducible builds.
-- Data in production: the mock layer (`axios-mock-adapter` in `src/api/setupMock.ts`) currently registers **unconditionally**, so `/api/*` is served client-side from the committed manifest in both dev and prod (old `VITE_USE_MOCKS` gate removed; the flag is now a no-op). **Pending decision** — see `docs/PROJECT_STATUS.md` P0-1: keep that fallback or add a Worker API (`src/worker.ts` + `assets.run_worker_first: ["/api/*"]`).
-- The legacy `.github/workflows/static.yml` (GitHub Pages deploy) was deleted; disable GitHub Pages in the repo settings if still enabled.
+- **Deploy: Cloudflare Workers with a real `/api` Worker** — `https://devamon.com.ar` (Custom Domain; `www.devamon.com.ar` 301-redirects to the apex). Push to `main` → production deploy; branches/PRs → preview builds. Build command `pnpm build`, deploy command `npx wrangler deploy`, build vars `PNPM_VERSION=9.15.9` and `NODE_VERSION=22` (the build image does not detect pnpm from the lockfile or `packageManager`).
+- Repo config lives in `wrangler.jsonc` (`main: src/worker.ts`, `assets.directory: ./dist`, `not_found_handling: "single-page-application"` — SPA routing for `BrowserRouter`; never add a `404.html`, `assets.run_worker_first: ["/api/*"]` so only `/api/*` invokes the Worker). Manual deploy: `pnpm deploy`. `pnpm-lock.yaml` is committed for reproducible builds.
+- Data in production: `src/worker.ts` serves `/api/gallery`, `/api/fanarts`, `/api/commissions/prices`, `/api/commissions/extras`, `/api/patreon/tiers` and `/api/waitlist` from shared JSON/TS modules in `src/api/data/` + `src/api/data.ts` and `src/api/paginate.ts`. The client (`src/api/queries.ts`) uses the axios mock adapter **only in dev** (`import.meta.env.DEV`, dynamic import) and calls the real Worker API in production. Waitlist entries/status live in `src/api/data/waitlist.json` (edit + deploy to update).
+- The legacy `.github/workflows/static.yml` (GitHub Pages deploy) was deleted and GitHub Pages is disabled in the repo settings.
 
 ## Image Hosting
 
-High-resolution artwork is hosted on **Cloudflare R2** (S3-compatible, free egress), served through Cloudflare CDN at `https://cdn.devamon.com.ar`. Site chrome (hero, banners, logo) remains bundled in the repo.
+High-resolution artwork is hosted on **Cloudflare R2** (S3-compatible, free egress), served through Cloudflare CDN at `https://cdn.devamon.com.ar`. Site chrome (hero, banners, logo) remains bundled in the repo. R2 is set up: bucket `deva-artworks`, public custom domain `cdn.devamon.com.ar` (plus `r2.dev` fallback), and an Object Read & Write API token stored in local `.env` (gitignored).
 
 ### Upload workflow
 

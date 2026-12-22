@@ -3,10 +3,9 @@ import { motion } from 'framer-motion'
 import SectionTitle from '../components/ui/SectionTitle'
 import FilterBar from '../components/ui/FilterBar'
 import ArtworkGrid from '../components/ui/ArtworkGrid'
-import type { ArtworkItem } from '../api/types'
 import Pagination from '../components/ui/Pagination'
 import Lightbox from '../components/ui/Lightbox'
-import UnderConstruction from '../components/ui/UnderConstruction'
+import QueryError from '../components/ui/QueryError'
 import { fetchGallery } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
 import { scrollMainToTop } from '../lib/scroll'
@@ -17,10 +16,10 @@ const ITEMS_PER_PAGE = 8
 export default function Gallery() {
   const [activeTags, setActiveTags] = useState<string[]>([])
   const [page, setPage] = useState(1)
-  const [lightboxItem, setLightboxItem] = useState<ArtworkItem | null>(null)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
-  const { data, loading, error } = useQuery(
-    () => fetchGallery({ page, perPage: ITEMS_PER_PAGE, tags: activeTags }),
+  const { data, loading, error, retry } = useQuery(
+    (signal) => fetchGallery({ page, perPage: ITEMS_PER_PAGE, tags: activeTags }, signal),
     [page, activeTags],
   )
 
@@ -62,7 +61,7 @@ export default function Gallery() {
       {loading ? (
         <p className="text-white/50 text-center mt-16">Loading...</p>
       ) : error ? (
-        <p className="text-red-400 text-center mt-16">{error}</p>
+        <QueryError className="mt-16" message={error} onRetry={retry} />
       ) : items.length === 0 ? (
         <motion.p
           initial={{ opacity: 0 }}
@@ -72,14 +71,11 @@ export default function Gallery() {
           No artworks match the selected filters.
         </motion.p>
       ) : (
-        <div className="relative">
-          <UnderConstruction />
-          <ArtworkGrid
-            items={items}
-            onItemClick={setLightboxItem}
-            className="mt-8"
-          />
-        </div>
+        <ArtworkGrid
+          items={items}
+          onItemClick={(item) => setLightboxIndex(items.findIndex((i) => i.id === item.id))}
+          className="mt-8"
+        />
       )}
 
       {totalPages > 1 && (
@@ -91,10 +87,10 @@ export default function Gallery() {
       )}
 
       <Lightbox
-        src={lightboxItem?.image ?? ''}
-        alt={lightboxItem?.title ?? ''}
-        open={!!lightboxItem}
-        onClose={() => setLightboxItem(null)}
+        items={items}
+        index={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onIndexChange={setLightboxIndex}
       />
     </main>
   )

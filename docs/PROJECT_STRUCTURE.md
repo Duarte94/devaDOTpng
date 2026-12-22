@@ -8,19 +8,19 @@
 - **Routing:** `react-router-dom` v7 (`BrowserRouter`, SPA).
 - **Styling:** Tailwind CSS v4 (via `@tailwindcss/vite` 4.1.6, no separate config file — theme tokens live in `src/index.css`).
 - **Animation:** `framer-motion` 12 (`MotionConfig reducedMotion="user"`).
-- **Data layer:** `axios` 1.18 + `axios-mock-adapter` 2.1 (currently registered unconditionally, also in prod — see gating section).
+- **Data layer:** `axios` 1.18 client → same-origin `/api/*` served by the Cloudflare Worker (`src/worker.ts`). `axios-mock-adapter` 2.1 is used **only in dev** (dynamic import gated by `import.meta.env.DEV`) for offline HMR without `wrangler dev`.
 - **Image pipeline (build-time script):** `sharp` 0.35 + `@aws-sdk/client-s3` — uploads artwork to Cloudflare R2.
 - **Lint/typecheck:** `oxlint` + `tsc -b` (via `pnpm build`).
-- **Deploy:** **Cloudflare Workers** (static assets) via **Workers Builds** (Git integration) — live at `https://devamon.com.ar` (Custom Domain; `www` 301 → apex); build command `pnpm build`, deploy command `npx wrangler deploy`, build vars `PNPM_VERSION=9.15.9` + `NODE_VERSION=22`. Repo config in `wrangler.jsonc` (assets + SPA fallback) and `pnpm deploy` for manual deploys. See `docs/PROJECT_STATUS.md` P2-6.
+- **Deploy:** **Cloudflare Workers** (static assets + `/api` Worker) via **Workers Builds** (Git integration) — live at `https://devamon.com.ar` (Custom Domain; `www` 301 → apex); build command `pnpm build`, deploy command `npx wrangler deploy`, build vars `PNPM_VERSION=9.15.9` + `NODE_VERSION=22`. Repo config in `wrangler.jsonc` (`main: src/worker.ts`, assets + SPA fallback, `run_worker_first: ["/api/*"]`) and `pnpm deploy` for manual deploys. See `docs/PROJECT_STATUS.md` P2-6.
 
 ## Directory Layout
 
 ```
 devaDOTpng/
 ├── index.html                  # HTML shell: SEO/social meta + icons; loads REM font (Google) + Font Awesome 6.5.2 (CDN)
-├── package.json                # Scripts: dev, build, lint, preview, deploy, brand-assets, upload-artworks
+├── package.json                # Scripts: dev, build, lint, preview, test, deploy, brand-assets, upload-artworks
 ├── vite.config.ts              # react + tailwind plugins; base '/'; '/api' dev proxy → :3000
-├── .env                        # local overrides (gitignored): VITE_API_URL (VITE_USE_MOCKS is currently a no-op — see gating)
+├── .env                        # local overrides (gitignored): VITE_API_URL + R2 credentials for the upload script
 ├── .env.example                # documented env template (committed)
 ├── .gitignore                  # ignores .env*, artworks-src/, node_modules, dist, scripts/.cache
 ├── tsconfig.json / tsconfig.app.json / tsconfig.node.json
@@ -33,22 +33,28 @@ devaDOTpng/
 │   ├── generate-brand-assets.mjs  # favicon + apple-touch + OG image from devasign.svg
 │   └── upload-artworks.mjs     # Generates WebP variants, uploads to R2, writes manifest
 ├── public/                     # favicon.svg/png, apple-touch-icon, icon-192/512, og-image, site.webmanifest, robots.txt, sitemap.xml
-├── wrangler.jsonc              # Worker config: assets from ./dist + SPA fallback (+ future /api worker)
+├── wrangler.jsonc              # Worker config: main src/worker.ts + assets from ./dist + SPA fallback + run_worker_first /api/*
 └── src/
     ├── main.tsx                # React root mount + StrictMode
     ├── App.tsx                 # Router layout shell: Background / Navbar / Routes / Footer
+    ├── worker.ts               # Cloudflare Worker: serves /api/* from shared data, delegates the rest to assets
     ├── index.css               # Tailwind import, @theme tokens, .glass utilities, base resets
     ├── api/                    # Data layer (see Data Flow)
-    │   ├── types.ts            # ArtworkItem, PriceTier, PriceCategory, PatreonTier, WaitlistResponse, Paginated<T>
+    │   ├── types.ts            # ArtworkItem, PriceTier, PriceCategory, PatreonTier, CommissionStatus, WaitlistResponse, Paginated<T>
     │   ├── client.ts           # Axios instance (baseURL from VITE_API_URL)
-    │   ├── setupMock.ts        # axios-mock-adapter registration (runs unconditionally, incl. prod)
-    │   ├── mockData.ts         # artwork manifest + inline sample seed + static price/patreon/waitlist data
-    │   ├── queries.ts          # Typed fetchers: fetchGallery, fetchFanarts, fetchPrices, etc.
+    │   ├── data.ts             # Shared typed data (artworks manifest + JSON data files)
+    │   ├── data/               # Single source of truth: prices.json, extras.json, patreon-tiers.json, waitlist.json
+    │   ├── paginate.ts         # Shared pagination/tag filtering helper (+ paginate.test.ts)
+    │   ├── setupMock.ts        # axios-mock-adapter registration (dev-only, dynamically imported)
+    │   ├── mockData.ts         # Dev mock data: shared data + inline sample seed when the manifest is empty
+    │   ├── queries.ts          # Typed fetchers (real /api in prod, mocked in dev)
+    │   ├── worker.test.ts      # Worker endpoint unit tests
     │   └── artworks.generated.json   # R2 manifest (committed; currently [])
     ├── assets/                 # Bundled site-chrome images (hero banners, logo, Ani-Elfa preview)
     ├── components/             # Navbar, Footer, Hero, Background, ToSModal, CommissionCard, PatreonCard
-    │   └── ui/                 # ArtworkGrid, Badge, Button, FilterBar, GlassCard, Lightbox, Pagination, SectionTitle, UnderConstruction
+    │   └── ui/                 # ArtworkGrid, Badge, Button, FilterBar, GlassCard, Lightbox, Pagination, QueryError, SectionTitle
     ├── constants/
+    │   ├── links.ts            # Centralized external URLs (Patreon, Trello, request form, socials)
     │   └── tags.ts             # ALL_TAGS + tagLabels
     ├── content/
     │   └── tos.tsx             # Terms-of-Service section content (ReactNode)
@@ -57,7 +63,8 @@ devaDOTpng/
     │   ├── useFocusTrap.ts     # Tab-focus trapping for modals/drawers
     │   └── useMobile.ts        # Media-query hook (breakpoint 768px)
     ├── lib/
-    │   └── scroll.ts           # scrollMainToTop() helper
+    │   ├── scroll.ts           # scrollMainToTop() helper
+    │   └── slug.ts             # slugify() helper for DOM ids (+ slug.test.ts)
     └── pages/                  # Home, Gallery, Commissions, Fanarts, Nsfw, Terms, NotFound
 ```
 
@@ -81,30 +88,30 @@ Defined in `src/App.tsx` (all wrapped in `<MotionConfig>` and a `bg-black` flex 
 
 - **`types.ts`** — Shared interfaces:
   - `ArtworkItem` — `id`, `title`, `image` (required) + optional `thumb`, `tags`, `username`, `width`, `height`.
-  - `PriceTier`, `PriceCategory` (`{title, prices: PriceTier[]}`), `PatreonTier` (`{name, description, price, highlighted}`), `WaitlistResponse` (`{slots, total, entries}`), and `Paginated<T>` (`{items, total, page, perPage}`).
+  - `PriceTier`, `PriceCategory` (`{title, prices: PriceTier[]}`), `PatreonTier` (`{name, description, price, highlighted}`), `CommissionStatus` (`open | closed | waitlist`), `WaitlistResponse` (`{status, slots, total, entries}`), and `Paginated<T>` (`{items, total, page, perPage}`).
 - **`client.ts`** — Single `axios` instance with `baseURL: import.meta.env.VITE_API_URL ?? '/api'`.
-- **`setupMock.ts`** — Registers an `axios-mock-adapter` on the client **unconditionally** (the old `DEV + VITE_USE_MOCKS` gate was removed in the latest commits; `delayResponse: 400`), so it also serves as the static data source in production. Endpoints:
-  - `GET /gallery` — supports `page`, `perPage`, and `tags` (CSV) filtering; returns `Paginated<ArtworkItem>`.
-  - `GET /fanarts` — `page`/`perPage` pagination; returns `Paginated<ArtworkItem>`.
-  - `GET /commissions/prices`, `GET /patreon/tiers`, `GET /waitlist` — static mock payloads.
-- **`mockData.ts`** — Imports `artworks.generated.json` (currently `[]`; falls back to inline `sampleGallery`/`sampleFanarts`, 5+3 SVG data-URI placeholders, when the manifest is empty), splits into `galleryMock` (`!a.username`) and `fanartsMock` (`a.username`). Also exports `pricesMock`, `patreonTiersMock`, `waitlistMock`.
-- **`queries.ts`** — `import './setupMock'` (side-effect; registers the mock adapter — see gating below) then exports typed fetchers: `fetchGallery`, `fetchFanarts`, `fetchPrices`, `fetchPatreonTiers`, `fetchWaitlist`.
+- **`data/` + `data.ts`** — Single source of truth shared by the Worker and dev mocks: `prices.json`, `extras.json`, `patreon-tiers.json`, `waitlist.json` (status + entries editable per commit) and `artworks.generated.json`. `galleryArtworks` filters out items with `username`; `fanartArtworks` keeps them.
+- **`paginate.ts`** — Shared page/perPage slicing and tag filtering used by both `src/worker.ts` and `setupMock.ts`.
+- **`setupMock.ts`** — Dev-only `axios-mock-adapter` (`delayResponse: 400`) using the same helpers. Endpoints: `GET /gallery` (`page`, `perPage`, `tags` CSV), `GET /fanarts`, `GET /commissions/prices`, `GET /commissions/extras`, `GET /patreon/tiers`, `GET /waitlist`.
+- **`mockData.ts`** — Dev-only mock payloads: shared data + inline `sampleGallery`/`sampleFanarts` SVG placeholders when the real manifest is empty (so `pnpm dev` works without R2 uploads).
+- **`queries.ts`** — Dynamically imports `./setupMock` only when `import.meta.env.DEV` (code-split out of production); every fetcher accepts an optional `AbortSignal` and calls the same-origin `/api/*` endpoints in production.
 
 ### `useQuery` hook (`src/hooks/useQuery.ts`)
 
-Generic `useQuery<T>(queryFn, deps)` returning `{ data, loading, error }`. Cancels stale requests via an Abort-style `cancelled` flag in `useEffect`. Pages call it with a fetcher and a dependency array (e.g. `[page, activeTags]` in Gallery).
+Generic `useQuery<T>(queryFn, deps)` returning `{ data, loading, error, retry }`. Passes an `AbortSignal` to the fetcher and aborts on unmount/dep change, normalizes errors into friendly messages, and exposes `retry()`.
 
 ### Mock vs real backend gating
 
-- **Current reality:** the mock adapter registers **unconditionally** (`setupMock.ts:13`, statically imported from `queries.ts:1`), so both dev and production serve `/api/*` client-side from the committed manifest + static data. `VITE_USE_MOCKS` is a dead flag and the dev `/api` proxy in `vite.config.ts` (→ `localhost:3000`) is effectively unused.
-- **Decision pending (see `docs/PROJECT_STATUS.md` P0-1):** either keep this client-side fallback as the model (data updated per commit, no backend) or add a **Worker API** (`src/worker.ts` + `assets.run_worker_first: ["/api/*"]`) and re-gate the adapter to dev-only (`import.meta.env.DEV` + dynamic import).
-- **Prod (target of the migration):** `VITE_API_URL` stays `/api` (same origin); no build var needed.
+- **Dev (`pnpm dev`):** `queries.ts` lazily imports `setupMock` when `import.meta.env.DEV` is true, so the mock adapter serves `/api/*` in the browser with no backend needed. `VITE_USE_MOCKS` no longer exists.
+- **Production (`pnpm build` + `wrangler deploy`):** the dynamic import is tree-shaken out of the client bundle; the browser calls the real same-origin `/api/*` endpoints served by `src/worker.ts` (`assets.run_worker_first: ["/api/*"]` in `wrangler.jsonc`). Static assets never invoke the Worker.
+- **Local production-like check:** `pnpm build` then `corepack pnpm exec wrangler dev`.
+- **Data updates:** edit JSON files in `src/api/data/` (or re-run the upload script for artworks) and push to `main`; Workers Builds deploys the updated API.
 
 ## Components
 
 **Top-level (`src/components/`):**
 - **`Navbar.tsx`** — Sticky `glass-strong` bar. Logo `devasign.svg` (bundled). Desktop: nav links + Discord/Instagram/X buttons. Mobile (`useMobile`): hamburger → slide-in `role="dialog"` drawer with `useFocusTrap`, Escape-to-close, focus management.
-- **`Footer.tsx`** — Centered links (Home/Gallery/Patreon/Terms), logo, "© 2025 Designed by Burpies."
+- **`Footer.tsx`** — Centered links (Home/Gallery/Patreon/Terms), logo, dynamically generated copyright year.
 - **`Hero.tsx`** — Bundled responsive `<picture>` (hero-512/768/1024/1920 in `.png` + `.webp`), dark gradient overlay, `hero-invite.png` + primary `Button` → `/commissions`. Entrance animation via `framer-motion`.
 - **`Background.tsx`** — Fixed, pointer-events-none layer of blurred cyan/purple radial-gradient blobs behind all content.
 - **`ToSModal.tsx`** — Checkbox + modal showing `tosSections`; "Accept" sets the parent's `accepted` state. Uses `useFocusTrap`.
@@ -114,13 +121,13 @@ Generic `useQuery<T>(queryFn, deps)` returning `{ data, loading, error }`. Cance
 **UI primitives (`src/components/ui/`):**
 - **`ArtworkGrid.tsx`** — `framer-motion` staggered grid (`grid-cols-2 md:3 lg:4`). Renders `art.thumb || art.image` for the tile, shows tag `Badge`s and (for fanarts) a `GlassCard` `username` overlay, opens a `Lightbox` on click/Enter/Space.
 - **`Badge.tsx`** — Pill tag; `variant` = `cyan` | `purple` | `white` | `red`.
-- **`Button.tsx`** — `variant` = `primary` | `secondary` | `ghost`; renders `<Link>` if `to`, `<a>` if `href`, else `<button>`; supports `disabled`, `rel`.
+- **`Button.tsx`** — `variant` = `primary` | `secondary` | `ghost`; renders `<Link>` if `to`, `<a>` if `href` (supports `rel`, `target`), else `<button>`; supports `disabled`.
 - **`FilterBar.tsx`** — Toggle chips for the active tag set; labels via `tagLabels` import.
 - **`GlassCard.tsx`** — Thin wrapper applying the `.glass` class.
-- **`Lightbox.tsx`** — Focus-trapped full-screen image overlay; shows `art.image` (full variant).
+- **`Lightbox.tsx`** — Focus-trapped full-screen image overlay with caption (title, username, tags), prev/next navigation (buttons + ←/→ keys, wrapping), Escape to close and scroll lock on `#main-scroll`.
 - **`Pagination.tsx`** — First/Prev/`current/total`/Next/Last controls.
 - **`SectionTitle.tsx`** — Heading prefixed with cyan `// ` (renders `h1`/`h2`/`h3`).
-- **`UnderConstruction.tsx`** — "Under construction — content coming soon" overlay layered over sections awaiting real content (gallery grid, waitlist, prices, tiers, fanarts).
+- **`QueryError.tsx`** — Shared error message with a "Try again" retry button, used by pages when `useQuery` fails.
 
 ## Image Strategy
 
@@ -163,9 +170,9 @@ Two distinct sources:
 
 - **Hosting**: static-assets Worker `devadotpng`, deployed by **Workers Builds** (Git integration) — push to `main` → production (`https://devamon.com.ar`), branches/PRs → preview builds. Build vars: `PNPM_VERSION=9.15.9`, `NODE_VERSION=22` (the build image does not detect them from the repo).
 - **Repo config**: `wrangler.jsonc` — `assets.directory: ./dist` + `not_found_handling: "single-page-application"` (SPA fallback for `BrowserRouter`; never add a `404.html`). Manual deploy: `pnpm deploy` (build + `wrangler deploy`); `pnpm-lock.yaml` committed for reproducible builds.
-- **Future `/api`** (if P0-1 option B): `src/worker.ts` + `assets.run_worker_first: ["/api/*"]`; static requests never invoke the Worker (free/unlimited), `/api/*` gets 100k requests/day on the free plan. KV available for a dynamic waitlist.
+- **Active `/api` Worker:** `src/worker.ts` (bundled by `wrangler deploy`) + `assets.run_worker_first: ["/api/*"]`; static requests never invoke the Worker. Endpoints: `/api/gallery`, `/api/fanarts`, `/api/commissions/prices`, `/api/commissions/extras`, `/api/patreon/tiers`, `/api/waitlist`; unknown `/api/*` → 404 JSON, non-GET → 405.
 - **Custom domain**: `devamon.com.ar` attached as a **Custom Domain** of the Worker (Cloudflare manages the proxied DNS record). `www.devamon.com.ar` uses a proxied placeholder record + a **Redirect Rule** (`http.host eq "www.devamon.com.ar"` → 301 `https://devamon.com.ar` + path). No `CNAME` file in the repo; `vite.config.ts` keeps `base: '/'`. `og:url`, `canonical`, `sitemap.xml` and `robots.txt` point to the apex.
-- **Legacy**: `.github/workflows/static.yml` (GitHub Pages deploy) was deleted; disable GitHub Pages in the repo settings if still enabled (see `docs/PROJECT_STATUS.md` P2-6).
+- **Legacy**: `.github/workflows/static.yml` (GitHub Pages deploy) was deleted and GitHub Pages is disabled in the repo settings.
 
 ## Env / Secrets
 
@@ -173,7 +180,6 @@ Two distinct sources:
 
 ```
 VITE_API_URL=/api
-VITE_USE_MOCKS=true   # currently a no-op — mocks register unconditionally (see gating section)
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
@@ -188,7 +194,9 @@ CDN_BASE_URL=https://cdn.devamon.com.ar
 ## Shared Utilities / Constants
 
 - **`src/constants/tags.ts`** — `ALL_TAGS` (`headshot`, `halfbody`, `fullbody`, `oc`, `fanart`, `furry`) and `tagLabels` (slug → display label), consumed by `FilterBar` and `Gallery`.
+- **`src/constants/links.ts`** — `LINKS` (Patreon, Trello board, Google request form, Discord, Instagram, X), consumed by `Navbar`, `Footer`, `Home`, `Commissions`, `Nsfw`.
 - **`src/content/tos.tsx`** — `tosSections: TosSection[]` (title + `ReactNode` content), used by `ToSModal` and `Terms`.
 - **`src/lib/scroll.ts`** — `scrollMainToTop(behavior='smooth')` scrolls the `#main-scroll` container.
-- **`src/hooks/useFocusTrap.ts`** — Returns `containerRef` + `handleKeyDown` for trapping Tab focus inside modals/drawers.
+- **`src/lib/slug.ts`** — `slugify(value)` for safe DOM ids (e.g. `CommissionCard`).
+- **`src/hooks/useFocusTrap.ts`** — Generic `useFocusTrap<T extends HTMLElement>(active)` returning `containerRef` + `handleKeyDown` for trapping Tab focus inside modals/drawers.
 - **`src/hooks/useMobile.ts`** — `useMobile()` via `matchMedia('(max-width: 767px)')`.

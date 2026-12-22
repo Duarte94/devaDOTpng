@@ -21,7 +21,7 @@ export default function Terms() {
         className="mt-6 space-y-6"
       >
         <GlassCard className="p-6 space-y-4">
-          <p className="text-white/70 text-sm">Last updated: 2025</p>
+          <p className="text-white/70 text-sm">Last updated: December 2026</p>
         </GlassCard>
 
         {tosSections.map((section) => (

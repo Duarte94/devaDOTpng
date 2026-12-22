@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { slugify } from '../lib/slug'
 
 interface Props {
   title: string
@@ -9,13 +10,15 @@ interface Props {
 
 export default function CommissionCard({ title, image, prices }: Props) {
   const [open, setOpen] = useState(false)
+  const panelId = `commission-toggle-${slugify(title)}`
 
   return (
     <div className="glass rounded-2xl overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        id={`commission-toggle-${title}`}
+        id={panelId}
         aria-expanded={open}
+        aria-controls={panelId + '-panel'}
         className="flex items-center justify-between w-full px-6 py-4 text-white text-lg font-semibold cursor-pointer bg-transparent border-none transition-colors duration-200 hover:bg-white/5"
       >
         <span>{title}</span>
@@ -34,8 +37,9 @@ export default function CommissionCard({ title, image, prices }: Props) {
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
             className="overflow-hidden"
+            id={panelId + '-panel'}
             role="region"
-            aria-labelledby={`commission-toggle-${title}`}
+            aria-labelledby={panelId}
           >
             <div className="flex flex-col md:flex-row gap-6 p-6 pt-0 border-t border-white/10">
               <img src={image} alt={title} loading="lazy" className="h-44 w-auto rounded-xl object-cover" />

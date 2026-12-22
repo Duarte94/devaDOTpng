@@ -1,34 +1,58 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useFocusTrap } from '../../hooks/useFocusTrap'
+import type { ArtworkItem } from '../../api/types'
 
 interface Props {
-  src: string
-  alt?: string
-  open: boolean
+  items: ArtworkItem[]
+  index: number | null
   onClose: () => void
+  onIndexChange: (index: number) => void
 }
 
-export default function Lightbox({ src, alt = '', open, onClose }: Props) {
+export default function Lightbox({ items, index, onClose, onIndexChange }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null)
-  const { containerRef, handleKeyDown } = useFocusTrap(open)
+  const current = index !== null ? items[index] ?? null : null
+  const open = !!current
+  const { containerRef, handleKeyDown } = useFocusTrap<HTMLDivElement>(open)
+
+  const hasMultiple = items.length > 1
+  const goPrev = useCallback(() => {
+    if (index === null || !hasMultiple) return
+    onIndexChange((index - 1 + items.length) % items.length)
+  }, [index, items.length, hasMultiple, onIndexChange])
+  const goNext = useCallback(() => {
+    if (index === null || !hasMultiple) return
+    onIndexChange((index + 1) % items.length)
+  }, [index, items.length, hasMultiple, onIndexChange])
 
   useEffect(() => {
-    if (open) {
-      closeRef.current?.focus()
-      const handler = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') onClose()
-      }
-      window.addEventListener('keydown', handler)
-      return () => window.removeEventListener('keydown', handler)
+    if (!open) return
+    closeRef.current?.focus()
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowLeft') goPrev()
+      else if (e.key === 'ArrowRight') goNext()
     }
-  }, [open, onClose])
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [open, onClose, goPrev, goNext])
+
+  useEffect(() => {
+    if (!open) return
+    const scroller = document.getElementById('main-scroll')
+    const previous = scroller?.style.overflow ?? ''
+    if (scroller) scroller.style.overflow = 'hidden'
+    return () => {
+      if (scroller) scroller.style.overflow = previous
+    }
+  }, [open])
 
   return (
     <AnimatePresence>
-      {open && (
+      {open && current && (
         <motion.div
-          ref={containerRef as any}
+          ref={containerRef}
           onKeyDown={handleKeyDown}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -38,7 +62,7 @@ export default function Lightbox({ src, alt = '', open, onClose }: Props) {
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label={alt || 'Image preview'}
+          aria-label={current.title || 'Image preview'}
         >
           <button
             ref={closeRef}
@@ -49,16 +73,52 @@ export default function Lightbox({ src, alt = '', open, onClose }: Props) {
             <i className="fa-solid fa-xmark" />
           </button>
 
-          <motion.img
-            initial={{ scale: 0.85, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.85, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
-            src={src}
-            alt={alt}
-            className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
+          {hasMultiple && (
+            <>
+              <button
+                onClick={(e) => { e.stopPropagation(); goPrev() }}
+                className="absolute left-2 md:left-5 z-10 w-11 h-11 flex items-center justify-center rounded-full glass text-white/80 hover:text-white transition-colors cursor-pointer"
+                aria-label="Previous artwork"
+              >
+                <i className="fa-solid fa-chevron-left" />
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); goNext() }}
+                className="absolute right-2 md:right-5 z-10 w-11 h-11 flex items-center justify-center rounded-full glass text-white/80 hover:text-white transition-colors cursor-pointer"
+                aria-label="Next artwork"
+              >
+                <i className="fa-solid fa-chevron-right" />
+              </button>
+            </>
+          )}
+
+          <div className="flex flex-col items-center gap-4 max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
+            <motion.img
+              key={current.image}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              src={current.image}
+              alt={current.title}
+              className="max-h-[80vh] max-w-[90vw] object-contain rounded-2xl"
+            />
+            <div className="text-center">
+              <p className="text-white font-semibold text-sm md:text-base">{current.title}</p>
+              {current.username && (
+                <p className="text-cyan text-xs md:text-sm mt-1">{current.username}</p>
+              )}
+              {current.tags && current.tags.length > 0 && (
+                <p className="text-white/50 text-xs mt-1">{current.tags.join(' · ')}</p>
+              )}
+            </div>
+          </div>
+
+          {hasMultiple && index !== null && (
+            <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/60 text-xs">
+              {index + 1} / {items.length}
+            </p>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

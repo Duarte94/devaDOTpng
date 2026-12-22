@@ -3,12 +3,13 @@ import SectionTitle from '../components/ui/SectionTitle'
 import PatreonCard from '../components/PatreonCard'
 import Button from '../components/ui/Button'
 import GlassCard from '../components/ui/GlassCard'
+import QueryError from '../components/ui/QueryError'
 import { fetchPatreonTiers } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
-import UnderConstruction from '../components/ui/UnderConstruction'
+import { LINKS } from '../constants/links'
 
 export default function Nsfw() {
-  const { data: tiers, loading, error } = useQuery(fetchPatreonTiers, [])
+  const { data: tiers, loading, error, retry } = useQuery(fetchPatreonTiers, [])
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-8">
@@ -42,21 +43,18 @@ export default function Nsfw() {
       {loading ? (
         <p className="text-white/50 text-center mt-16">Loading...</p>
       ) : error ? (
-        <p className="text-red-400 text-center mt-16">{error}</p>
+        <QueryError className="mt-16" message={error} onRetry={retry} />
       ) : (
-        <div className="relative">
-          <UnderConstruction />
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.15 }}
-            className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4"
-          >
-            {(tiers ?? []).map((tier) => (
-              <PatreonCard key={tier.name} {...tier} />
-            ))}
-          </motion.div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.15 }}
+          className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4"
+        >
+          {(tiers ?? []).map((tier) => (
+            <PatreonCard key={tier.name} {...tier} />
+          ))}
+        </motion.div>
       )}
 
       <motion.div
@@ -65,7 +63,7 @@ export default function Nsfw() {
         transition={{ duration: 0.3, delay: 0.2 }}
         className="mt-8"
       >
-        <Button variant="primary" href="https://patreon.com/deva.png" rel="noopener" className="w-full h-14 text-lg">
+        <Button variant="primary" href={LINKS.patreon} target="_blank" rel="noopener noreferrer" className="w-full h-14 text-lg">
           <i className="fa-brands fa-patreon mr-2" /> Join now
         </Button>
       </motion.div>

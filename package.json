@@ -4,18 +4,22 @@
   "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=9"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "test": "vitest run",
     "deploy": "pnpm build && wrangler deploy",
     "brand-assets": "node scripts/generate-brand-assets.mjs",
     "upload-artworks": "node scripts/upload-artworks.mjs"
   },
   "dependencies": {
     "axios": "^1.18.1",
-    "axios-mock-adapter": "^2.1.0",
     "framer-motion": "^12.42.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
@@ -28,11 +32,13 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
+    "axios-mock-adapter": "^2.1.0",
     "oxlint": "^1.71.0",
     "sharp": "^0.35.3",
     "tailwindcss": "^4.1.6",
     "typescript": "~6.0.2",
     "vite": "^8.1.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.151.1"
   }
 }

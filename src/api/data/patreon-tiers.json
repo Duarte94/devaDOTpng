@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Safe Supporter",
+    "description": "This is the tier for those who want to support me but do not want to see NSFW content.",
+    "price": "$1",
+    "highlighted": false
+  },
+  {
+    "name": "Digital Protector",
+    "description": "* Access to WIP.\n* Uncensored illustrations.",
+    "price": "$1",
+    "highlighted": false
+  },
+  {
+    "name": "Royal Knight",
+    "description": "* Previous tier content.\n* Next character poll.\n* Special discounts.*\n* 3x chances on raffles.",
+    "price": "$5",
+    "highlighted": true
+  }
+]

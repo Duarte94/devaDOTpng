@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import SectionTitle from '../components/ui/SectionTitle'
 import ArtworkGrid from '../components/ui/ArtworkGrid'
-import type { ArtworkItem } from '../api/types'
 import Pagination from '../components/ui/Pagination'
 import Lightbox from '../components/ui/Lightbox'
 import GlassCard from '../components/ui/GlassCard'
-import UnderConstruction from '../components/ui/UnderConstruction'
+import QueryError from '../components/ui/QueryError'
 import { fetchFanarts } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
 import { scrollMainToTop } from '../lib/scroll'
@@ -15,10 +14,10 @@ const ITEMS_PER_PAGE = 6
 
 export default function Fanarts() {
   const [page, setPage] = useState(1)
-  const [lightboxItem, setLightboxItem] = useState<ArtworkItem | null>(null)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
-  const { data, loading, error } = useQuery(
-    () => fetchFanarts({ page, perPage: ITEMS_PER_PAGE }),
+  const { data, loading, error, retry } = useQuery(
+    (signal) => fetchFanarts({ page, perPage: ITEMS_PER_PAGE }, signal),
     [page],
   )
 
@@ -61,16 +60,21 @@ export default function Fanarts() {
       {loading ? (
         <p className="text-white/50 text-center mt-16">Loading...</p>
       ) : error ? (
-        <p className="text-red-400 text-center mt-16">{error}</p>
+        <QueryError className="mt-16" message={error} onRetry={retry} />
+      ) : items.length === 0 ? (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="text-white/50 text-center mt-16"
+        >
+          No fanarts yet. Be the first to share yours with #DevaVerse!
+        </motion.p>
       ) : (
-        <div className="relative">
-          <UnderConstruction />
-          <ArtworkGrid
-            items={items}
-            onItemClick={setLightboxItem}
-            className="mt-8"
-          />
-        </div>
+        <ArtworkGrid
+          items={items}
+          onItemClick={(item) => setLightboxIndex(items.findIndex((i) => i.id === item.id))}
+          className="mt-8"
+        />
       )}
 
       {totalPages > 1 && (
@@ -82,10 +86,10 @@ export default function Fanarts() {
       )}
 
       <Lightbox
-        src={lightboxItem?.image ?? ''}
-        alt={lightboxItem?.title ?? ''}
-        open={!!lightboxItem}
-        onClose={() => setLightboxItem(null)}
+        items={items}
+        index={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onIndexChange={setLightboxIndex}
       />
     </main>
   )

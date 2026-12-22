@@ -31,7 +31,10 @@ export interface PatreonTier {
   highlighted: boolean
 }
 
+export type CommissionStatus = 'open' | 'closed' | 'waitlist'
+
 export interface WaitlistResponse {
+  status: CommissionStatus
   slots: number
   total: number
   entries: string[]

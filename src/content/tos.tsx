@@ -14,10 +14,10 @@ export const tosSections: TosSection[] = [
     title: 'ABOUT COMMISSIONS',
     content: (
       <>
-        These artwork are created for personal use only. You cannot reproduce them for finnancial gain.<br />
-        If you want to use the illustration for a Youtube channel, Twitch, sell it events or something that goes beyond personal use will have an additional fee.<br />
+        These artworks are created for personal use only. You cannot reproduce them for financial gain.<br />
+        If you want to use the illustration for a Youtube channel, Twitch, sell it at events or something that goes beyond personal use will have an additional fee.<br />
         I usually take 1~3 weeks to finish a commission. If I see that it takes longer, I will let you know.<br />
-        If you need the commission for an specific date, we can discuss it and get a rush fee.
+        If you need the commission for a specific date, we can discuss it and get a rush fee.
       </>
     ),
   },
@@ -25,9 +25,9 @@ export const tosSections: TosSection[] = [
     title: 'PROCESS',
     content: (
       <>
-        Work in progress (sketch) will be delivered ffirst to check if everything is OK to continue with the process.<br />
+        Work in progress (sketch) will be delivered first to check if everything is OK to continue with the process.<br />
         Changes can be done in the WIP step. If changes are big, there will be an additional fee.<br />
-        Please be specific with your commission description toavoid these inconveniences.<br />
+        Please be specific with your commission description to avoid these inconveniences.<br />
         After the sketch and base color being approved, I will continue with your commission until I finish.
       </>
     ),

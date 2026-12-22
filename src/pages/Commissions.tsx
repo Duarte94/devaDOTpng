@@ -4,16 +4,37 @@ import SectionTitle from '../components/ui/SectionTitle'
 import ToSModal from '../components/ToSModal'
 import CommissionCard from '../components/CommissionCard'
 import Button from '../components/ui/Button'
-import UnderConstruction from '../components/ui/UnderConstruction'
+import QueryError from '../components/ui/QueryError'
 import { fetchPrices, fetchCommissionExtras } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
+import { LINKS } from '../constants/links'
 import aniElfa from '../assets/Ani-Elfa.webp'
 
-export default function Commissions() {
-  const [accepted, setAccepted] = useState(false)
+const TOS_STORAGE_KEY = 'tos-accepted-v2026-12'
 
-  const { data: prices, loading, error } = useQuery(fetchPrices, [])
-  const { data: extras } = useQuery(fetchCommissionExtras, [])
+function readAccepted(): boolean {
+  try {
+    return sessionStorage.getItem(TOS_STORAGE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+export default function Commissions() {
+  const [accepted, setAccepted] = useState(readAccepted)
+
+  const handleAcceptChange = (value: boolean) => {
+    setAccepted(value)
+    try {
+      if (value) sessionStorage.setItem(TOS_STORAGE_KEY, 'true')
+      else sessionStorage.removeItem(TOS_STORAGE_KEY)
+    } catch {
+      // Storage can be unavailable (private mode); acceptance still works for this page view.
+    }
+  }
+
+  const { data: prices, loading, error, retry } = useQuery(fetchPrices, [])
+  const { data: extras, error: extrasError, retry: retryExtras } = useQuery(fetchCommissionExtras, [])
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-8">
@@ -31,7 +52,7 @@ export default function Commissions() {
         transition={{ duration: 0.3, delay: 0.1 }}
         className="mt-8"
       >
-        <ToSModal accepted={accepted} onAcceptChange={setAccepted} />
+        <ToSModal accepted={accepted} onAcceptChange={handleAcceptChange} />
       </motion.div>
 
       <p className="text-white text-sm text-center mt-2">
@@ -46,13 +67,21 @@ export default function Commissions() {
       >
         <Button
           variant="primary"
-          to="/"
+          href={LINKS.requestForm}
+          target="_blank"
+          rel="noopener noreferrer"
           disabled={!accepted}
           className="w-full h-12 px-6 text-sm md:text-base disabled:opacity-60"
         >
           MAKE YOUR REQUEST
         </Button>
-        <Button variant="secondary" href="https://trello.com" rel="noopener" className="w-full h-auto min-h-12 px-5 py-3 text-sm md:text-base leading-snug">
+        <Button
+          variant="secondary"
+          href={LINKS.trello}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full h-auto min-h-12 px-5 py-3 text-sm md:text-base leading-snug"
+        >
           <span className="inline-flex items-center gap-2">
             <i className="fa-brands fa-trello" /> Check your commission status on Trello
           </span>
@@ -67,28 +96,34 @@ export default function Commissions() {
       >
         <p className="text-white text-lg font-semibold mb-4">Prices</p>
 
-        <div className="relative">
-          <UnderConstruction />
-          {loading ? (
-            <p className="text-white/50 text-center mt-4">Loading...</p>
-          ) : error ? (
-            <p className="text-red-400 text-center mt-4">{error}</p>
-          ) : (
-            <div className="space-y-3">
-              {(prices ?? []).map((p) => (
-                <CommissionCard key={p.title} title={p.title} image={aniElfa} prices={p.prices} />
-              ))}
-            </div>
-          )}
-        </div>
+        {loading ? (
+          <p className="text-white/50 text-center mt-4">Loading...</p>
+        ) : error ? (
+          <QueryError className="mt-6" message={error} onRetry={retry} />
+        ) : (
+          <div className="space-y-3">
+            {(prices ?? []).map((p) => (
+              <CommissionCard key={p.title} title={p.title} image={aniElfa} prices={p.prices} />
+            ))}
+          </div>
+        )}
 
         <p className="text-white/60 text-sm mt-6 leading-relaxed">
           <span className="text-white font-semibold">Extras</span><br /><br />
-          {(extras ?? []).map((e) => (
-            <span key={e.label}>
-              {e.label}: +{e.percent}%<br />
+          {extrasError ? (
+            <span className="text-red-400">
+              Couldn't load extras.{' '}
+              <button type="button" onClick={retryExtras} className="underline text-cyan cursor-pointer bg-transparent border-none">
+                Try again
+              </button>
             </span>
-          ))}
+          ) : (
+            (extras ?? []).map((e) => (
+              <span key={e.label}>
+                {e.label}: +{e.percent}%<br />
+              </span>
+            ))
+          )}
         </p>
       </motion.div>
     </main>

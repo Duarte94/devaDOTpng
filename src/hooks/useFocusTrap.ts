@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react'
 
-export function useFocusTrap(active: boolean) {
-  const containerRef = useRef<HTMLDivElement>(null)
+export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(active: boolean) {
+  const containerRef = useRef<T>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {

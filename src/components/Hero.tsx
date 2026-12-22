@@ -5,6 +5,7 @@ import hero512 from '../assets/hero-512.png'
 import hero768 from '../assets/hero-768.png'
 import hero1024 from '../assets/hero-1024.png'
 import hero1920 from '../assets/hero-1920.png'
+import hero512Webp from '../assets/hero-512.webp'
 import hero768Webp from '../assets/hero-768.webp'
 import hero1024Webp from '../assets/hero-1024.webp'
 import hero1920Webp from '../assets/hero-1920.webp'
@@ -19,6 +20,7 @@ export default function Hero() {
         <source media="(min-width: 1025px)" srcSet={hero1920} />
         <source media="(min-width: 769px)" srcSet={hero1024} />
         <source media="(min-width: 513px)" srcSet={hero768} />
+        <source type="image/webp" srcSet={hero512Webp} />
         <img src={hero512} alt="" className="w-full h-full object-cover" />
       </picture>
 

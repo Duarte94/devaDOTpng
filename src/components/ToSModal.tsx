@@ -75,7 +75,7 @@ export default function ToSModal({ accepted, onAcceptChange }: Props) {
               />
               <motion.div
                 key="modal"
-                ref={containerRef as any}
+                ref={containerRef}
                 onKeyDown={handleKeyDown}
                 initial={{ opacity: 0, scale: 0.92, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}

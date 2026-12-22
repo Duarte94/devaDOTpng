@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Headshot",
+    "prices": [
+      { "label": "Sketch", "value": "$5" },
+      { "label": "Flat", "value": "$10" },
+      { "label": "Full", "value": "$30" }
+    ]
+  },
+  {
+    "title": "Half body",
+    "prices": [
+      { "label": "Sketch", "value": "$8" },
+      { "label": "Flat", "value": "$15" },
+      { "label": "Full", "value": "$40" }
+    ]
+  },
+  {
+    "title": "Full render",
+    "prices": [
+      { "label": "Sketch", "value": "$11" },
+      { "label": "Flat", "value": "$24" },
+      { "label": "Full", "value": "$50" }
+    ]
+  }
+]
