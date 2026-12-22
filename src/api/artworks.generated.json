@@ -1,1 +1,233 @@
-[]
+[
+  {
+    "id": "el-fail",
+    "title": "El Fail",
+    "image": "https://cdn.devamon.com.ar/full-elfail.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-elfail.webp",
+    "tags": [
+      "fullbody",
+      "fanart",
+      "dj-max"
+    ]
+  },
+  {
+    "id": "garde-olympics-meme",
+    "title": "Garde Olympics Meme",
+    "image": "https://cdn.devamon.com.ar/full-gardejjoo.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-gardejjoo.webp",
+    "tags": [
+      "halfbody",
+      "oc",
+      "furry",
+      "pokemon-series"
+    ]
+  },
+  {
+    "id": "secretary-gardevoir",
+    "title": "Secretary Gardevoir",
+    "image": "https://cdn.devamon.com.ar/full-gardesuit.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-gardesuit.webp",
+    "tags": [
+      "halfbody",
+      "oc",
+      "furry",
+      "pokemon-series"
+    ]
+  },
+  {
+    "id": "garde-x-latias",
+    "title": "Garde x Latias",
+    "image": "https://cdn.devamon.com.ar/full-gardexlatias.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-gardexlatias.webp",
+    "tags": [
+      "fullbody",
+      "oc",
+      "furry",
+      "pokemon-series"
+    ]
+  },
+  {
+    "id": "gargomon",
+    "title": "Gargomon",
+    "image": "https://cdn.devamon.com.ar/full-gargomon.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-gargomon.webp",
+    "tags": [
+      "fanart",
+      "digimon"
+    ]
+  },
+  {
+    "id": "gatomon",
+    "title": "Gatomon",
+    "image": "https://cdn.devamon.com.ar/full-gatomon.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-gatomon.webp",
+    "tags": [
+      "fanart",
+      "digimon"
+    ]
+  },
+  {
+    "id": "hebi",
+    "title": "Hebi",
+    "image": "https://cdn.devamon.com.ar/full-hebi-suit.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-hebi-suit.webp",
+    "tags": [
+      "fullbody",
+      "fanart"
+    ]
+  },
+  {
+    "id": "limit-tan",
+    "title": "Limit-tan",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin-20260805.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin-20260805.webp",
+    "tags": [
+      "fanart",
+      "dj-max"
+    ]
+  },
+  {
+    "id": "liino",
+    "title": "Liino",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin-20260810.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin-20260810.webp",
+    "tags": [
+      "halfbody",
+      "fanart",
+      "arknights-endfield"
+    ]
+  },
+  {
+    "id": "loona",
+    "title": "Loona",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin16.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin16.webp",
+    "tags": [
+      "fullbody",
+      "fanart",
+      "furry",
+      "helluva-boss"
+    ]
+  },
+  {
+    "id": "cream-the-rabbit",
+    "title": "Cream The Rabbit",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin28.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin28.webp",
+    "tags": [
+      "fullbody",
+      "oc",
+      "furry",
+      "sonic-series"
+    ]
+  },
+  {
+    "id": "casual-stocking",
+    "title": "Casual Stocking",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin29.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin29.webp",
+    "tags": [
+      "fullbody",
+      "fanart",
+      "panty-stocking-with-garterbelt"
+    ]
+  },
+  {
+    "id": "diein",
+    "title": "DIEIN",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin30.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin30.webp",
+    "tags": [
+      "headshot",
+      "fanart",
+      "dj-max"
+    ]
+  },
+  {
+    "id": "kotone-koko",
+    "title": "Kotone \"Koko\"",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin32.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin32.webp",
+    "tags": [
+      "halfbody",
+      "oc"
+    ]
+  },
+  {
+    "id": "rossi",
+    "title": "Rossi",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin33.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin33.webp",
+    "tags": [
+      "headshot",
+      "fanart",
+      "arknights-endfield"
+    ]
+  },
+  {
+    "id": "limit-jrmungandr",
+    "title": "Limit & Jörmungandr",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin34.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin34.webp",
+    "tags": [
+      "fullbody",
+      "fanart",
+      "dj-max"
+    ]
+  },
+  {
+    "id": "diein-2",
+    "title": "DIEIN",
+    "image": "https://cdn.devamon.com.ar/full-ilustracin36.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-ilustracin36.webp",
+    "tags": [
+      "headshot",
+      "fanart",
+      "dj-max"
+    ]
+  },
+  {
+    "id": "new-member-luka",
+    "title": "New member Luka",
+    "image": "https://cdn.devamon.com.ar/full-luka.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-luka.webp",
+    "tags": [
+      "halfbody",
+      "oc",
+      "furry",
+      "pokemon-series"
+    ]
+  },
+  {
+    "id": "metalcore-amy",
+    "title": "Metalcore Amy",
+    "image": "https://cdn.devamon.com.ar/full-newamy.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-newamy.webp",
+    "tags": [
+      "halfbody",
+      "oc",
+      "furry",
+      "sonic-series"
+    ]
+  },
+  {
+    "id": "tenkawa-kaoruko",
+    "title": "Tenkawa Kaoruko",
+    "image": "https://cdn.devamon.com.ar/full-tenkawakaoruko.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-tenkawakaoruko.webp",
+    "tags": [
+      "fanart",
+      "gushing-over-magical-girls"
+    ]
+  },
+  {
+    "id": "teslajellymon",
+    "title": "TeslaJellymon",
+    "image": "https://cdn.devamon.com.ar/full-teslajellymon.webp",
+    "thumb": "https://cdn.devamon.com.ar/thumb-teslajellymon.webp",
+    "tags": [
+      "fanart",
+      "digimon"
+    ]
+  }
+]

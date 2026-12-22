@@ -86,6 +86,18 @@ function slugify(name) {
     .replace(/^-|-$/g, '')
 }
 
+function uniqueId(baseId, usedIds) {
+  const base = baseId || 'artwork'
+  let id = base
+  let counter = 2
+  while (usedIds.has(id)) {
+    id = `${base}-${counter}`
+    counter++
+  }
+  usedIds.add(id)
+  return id
+}
+
 async function checkExists(key) {
   try {
     await s3.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key: key }))
@@ -119,6 +131,7 @@ console.log(`Found ${sourceFiles.length} image(s) in ${SRC_DIR}`)
 
 const metaMap = loadManifest()
 const outputEntries = []
+const usedIds = new Set()
 let uploaded = 0
 let skipped = 0
 
@@ -129,7 +142,7 @@ for (const filePath of sourceFiles) {
   const title = meta.title || parse(relPath).name
   const tags = meta.tags || []
   const username = meta.username || undefined
-  const id = slugify(title)
+  const id = uniqueId(slugify(title) || stem, usedIds)
 
   const thumbKey = `thumb-${stem}.webp`
   const fullKey = `full-${stem}.webp`

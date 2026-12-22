@@ -1,10 +1,70 @@
 [
-  { "id": "headshot", "label": "Headshot" },
-  { "id": "halfbody", "label": "Half body" },
-  { "id": "fullbody", "label": "Full body" },
-  { "id": "oc", "label": "OC" },
-  { "id": "fanart", "label": "Fanart" },
-  { "id": "furry", "label": "Furry" },
-  { "id": "sfw", "label": "SFW" },
-  { "id": "nsfw", "label": "NSFW" }
+  {
+    "id": "headshot",
+    "label": "Headshot"
+  },
+  {
+    "id": "halfbody",
+    "label": "Half body"
+  },
+  {
+    "id": "fullbody",
+    "label": "Full body"
+  },
+  {
+    "id": "oc",
+    "label": "OC"
+  },
+  {
+    "id": "fanart",
+    "label": "Fanart"
+  },
+  {
+    "id": "furry",
+    "label": "Furry"
+  },
+  {
+    "id": "sfw",
+    "label": "SFW"
+  },
+  {
+    "id": "nsfw",
+    "label": "NSFW"
+  },
+  {
+    "id": "tenkawa-kaoruko",
+    "label": "Tenkawa_Kaoruko"
+  },
+  {
+    "id": "digimon",
+    "label": "Digimon"
+  },
+  {
+    "id": "gushing-over-magical-girls",
+    "label": "Gushing Over Magical Girls"
+  },
+  {
+    "id": "sonic-series",
+    "label": "Sonic (series)"
+  },
+  {
+    "id": "pokemon-series",
+    "label": "Pokémon (series)"
+  },
+  {
+    "id": "panty-stocking-with-garterbelt",
+    "label": "Panty & Stocking with Garterbelt"
+  },
+  {
+    "id": "dj-max",
+    "label": "DJ Max"
+  },
+  {
+    "id": "arknights-endfield",
+    "label": "Arknights: Endfield"
+  },
+  {
+    "id": "helluva-boss",
+    "label": "Helluva Boss"
+  }
 ]
