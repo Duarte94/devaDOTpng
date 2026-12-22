@@ -23,6 +23,20 @@ corepack pnpm exec wrangler dev
 
 ## Artworks
 
+### GUI to tag artworks (recommended)
+
+Double-click **`tag-artworks.bat`** (or run `pnpm tag-artworks`) to open a local tagging app (`127.0.0.1` only — never deployed):
+
+- Drag & drop images (or use **+ Agregar archivos**) to copy them into `artworks-src/`.
+- Set title, toggle tags, and mark fanarts with the author field (empty = Gallery, filled = Fanarts).
+- Create new tags on the fly (e.g. `Renamon`); they are saved in `src/api/data/tags.json`, remain available for future artworks, and automatically appear as gallery filters once used.
+- **Upload to R2** runs the upload pipeline from the app and updates `src/api/artworks.generated.json`.
+- Artworks tagged `nsfw` are uploaded/stored but excluded from the public gallery and fanarts APIs.
+
+After uploading, commit and push the updated manifest and tags catalog. See `docs/upload-artworks.md` for the CLI pipeline.
+
+### Manual / CLI upload
+
 Raw artwork lives in `artworks-src/` (gitignored). Copy `.env.example` to `.env`, fill in the R2 credentials, then run:
 
 ```bash

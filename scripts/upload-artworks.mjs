@@ -2,7 +2,7 @@
 import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3'
 import sharp from 'sharp'
 import { readdirSync, statSync, existsSync, readFileSync, writeFileSync } from 'fs'
-import { join, parse, relative } from 'path'
+import { join, parse, relative, sep } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = join(fileURLToPath(import.meta.url), '..')
@@ -123,7 +123,7 @@ let uploaded = 0
 let skipped = 0
 
 for (const filePath of sourceFiles) {
-  const relPath = relative(SRC_DIR, filePath)
+  const relPath = relative(SRC_DIR, filePath).split(sep).join('/')
   const stem = slugify(parse(relPath).name)
   const meta = metaMap[relPath] || {}
   const title = meta.title || parse(relPath).name

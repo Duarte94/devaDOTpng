@@ -50,6 +50,12 @@ export async function fetchFanarts(
   return res.data
 }
 
+export async function fetchTags(signal?: AbortSignal): Promise<string[]> {
+  await ready()
+  const res = await client.get('/tags', { signal })
+  return res.data
+}
+
 export async function fetchPrices(signal?: AbortSignal): Promise<PriceCategory[]> {
   await ready()
   const res = await client.get('/commissions/prices', { signal })

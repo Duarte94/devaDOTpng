@@ -1,10 +1,7 @@
-export const ALL_TAGS = ['headshot', 'halfbody', 'fullbody', 'oc', 'fanart', 'furry'] as const
+import { tagCatalog } from '../api/data'
 
-export const tagLabels: Record<string, string> = {
-  headshot: 'Headshot',
-  halfbody: 'Half body',
-  fullbody: 'Full body',
-  oc: 'OC',
-  fanart: 'Fanart',
-  furry: 'Furry',
-}
+export const ALL_TAGS = tagCatalog.map((tag) => tag.id)
+
+export const tagLabels: Record<string, string> = Object.fromEntries(
+  tagCatalog.map((tag) => [tag.id, tag.label]),
+)

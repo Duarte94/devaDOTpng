@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etiquetador de obras — devaDOTpng</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="dropOverlay" class="drop-overlay" aria-hidden="true">
+      <div class="drop-overlay-inner">
+        <i class="drop-icon">⬇</i>
+        <p>Soltá las imágenes acá</p>
+        <span>Se copian a <code>artworks-src/</code></span>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <h1>Etiquetador de obras</h1>
+        <p class="subtitle">
+          Archivos en <code>artworks-src/</code> · <span id="stats">Cargando…</span>
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <input
+          type="file"
+          id="fileInput"
+          accept="image/png,image/jpeg,image/webp,image/avif,image/tiff"
+          multiple
+          hidden
+        />
+        <button type="button" class="btn" id="addBtn">+ Agregar archivos</button>
+        <button type="button" class="btn primary" id="uploadBtn">Subir a R2</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner hidden" role="status"></div>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-tools">
+          <input
+            id="searchInput"
+            class="input"
+            type="search"
+            placeholder="Buscar por nombre o tag…"
+            autocomplete="off"
+          />
+          <div class="filter-row" role="group" aria-label="Filtrar obras">
+            <button type="button" class="filter-btn active" data-filter="all">Todas</button>
+            <button type="button" class="filter-btn" data-filter="untagged">Sin tags</button>
+          </div>
+        </div>
+        <div id="artList" class="art-list"></div>
+      </aside>
+
+      <section id="detail" class="detail"></section>
+    </main>
+
+    <section id="logPanel" class="log-panel hidden" aria-live="polite">
+      <div class="log-head">
+        <span id="logTitle">Subiendo a R2…</span>
+        <button type="button" class="btn small" id="logClose">Cerrar</button>
+      </div>
+      <pre id="logOutput"></pre>
+    </section>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

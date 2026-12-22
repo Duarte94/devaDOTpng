@@ -1,6 +1,6 @@
 import MockAdapter from 'axios-mock-adapter'
 import { client } from './client'
-import { fanartsMock, galleryMock, pricesMock, commissionExtrasMock, patreonTiersMock, waitlistMock } from './mockData'
+import { fanartsMock, galleryMock, pricesMock, commissionExtrasMock, patreonTiersMock, waitlistMock, availableTagsMock } from './mockData'
 import { paginateArtworks } from './paginate'
 
 const mock = new MockAdapter(client, { delayResponse: 400 })
@@ -20,6 +20,7 @@ mock.onGet('/fanarts').reply((config) => {
   return [200, paginateArtworks(fanartsMock, { page, perPage })]
 })
 
+mock.onGet('/tags').reply(200, availableTagsMock)
 mock.onGet('/commissions/prices').reply(200, pricesMock)
 mock.onGet('/commissions/extras').reply(200, commissionExtrasMock)
 mock.onGet('/patreon/tiers').reply(200, patreonTiersMock)

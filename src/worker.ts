@@ -2,6 +2,7 @@ import {
   commissionExtrasData,
   fanartArtworks,
   galleryArtworks,
+  getAvailableTags,
   patreonTiersData,
   pricesData,
   waitlistData,
@@ -56,6 +57,8 @@ export default {
         )
       case '/api/fanarts':
         return json(paginateArtworks(fanartArtworks, { page, perPage }))
+      case '/api/tags':
+        return json(getAvailableTags(galleryArtworks))
       case '/api/commissions/prices':
         return json(pricesData)
       case '/api/commissions/extras':

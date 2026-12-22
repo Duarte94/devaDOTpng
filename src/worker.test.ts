@@ -29,6 +29,13 @@ describe('worker API', () => {
     expect(typeof body.total).toBe('number')
   })
 
+  it('serves the tags used by public gallery artworks', async () => {
+    const res = await call('/api/tags')
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(Array.isArray(body)).toBe(true)
+  })
+
   it('returns 404 for unknown API routes', async () => {
     const res = await call('/api/does-not-exist')
     expect(res.status).toBe(404)

@@ -31,7 +31,10 @@ devaDOTpng/
 │   └── upload-artworks.md      # Full guide to the R2 upload pipeline
 ├── scripts/
 │   ├── generate-brand-assets.mjs  # favicon + apple-touch + OG image from devasign.svg
+│   ├── tag-artworks.mjs        # Local tagging GUI server (127.0.0.1): imports files, writes manifest/tags, uploads to R2
+│   ├── tagger/                 # GUI assets for tag-artworks.mjs (index.html, app.js, style.css)
 │   └── upload-artworks.mjs     # Generates WebP variants, uploads to R2, writes manifest
+├── tag-artworks.bat            # Windows launcher for the tagging GUI
 ├── public/                     # favicon.svg/png, apple-touch-icon, icon-192/512, og-image, site.webmanifest, robots.txt, sitemap.xml
 ├── wrangler.jsonc              # Worker config: main src/worker.ts + assets from ./dist + SPA fallback + run_worker_first /api/*
 └── src/
@@ -43,7 +46,7 @@ devaDOTpng/
     │   ├── types.ts            # ArtworkItem, PriceTier, PriceCategory, PatreonTier, CommissionStatus, WaitlistResponse, Paginated<T>
     │   ├── client.ts           # Axios instance (baseURL from VITE_API_URL)
     │   ├── data.ts             # Shared typed data (artworks manifest + JSON data files)
-    │   ├── data/               # Single source of truth: prices.json, extras.json, patreon-tiers.json, waitlist.json
+    │   ├── data/               # Single source of truth: prices.json, extras.json, patreon-tiers.json, waitlist.json, tags.json
     │   ├── paginate.ts         # Shared pagination/tag filtering helper (+ paginate.test.ts)
     │   ├── setupMock.ts        # axios-mock-adapter registration (dev-only, dynamically imported)
     │   ├── mockData.ts         # Dev mock data: shared data + inline sample seed when the manifest is empty
@@ -170,7 +173,12 @@ Two distinct sources:
 
 - **Hosting**: static-assets Worker `devadotpng`, deployed by **Workers Builds** (Git integration) — push to `main` → production (`https://devamon.com.ar`), branches/PRs → preview builds. Build vars: `PNPM_VERSION=9.15.9`, `NODE_VERSION=22` (the build image does not detect them from the repo).
 - **Repo config**: `wrangler.jsonc` — `assets.directory: ./dist` + `not_found_handling: "single-page-application"` (SPA fallback for `BrowserRouter`; never add a `404.html`). Manual deploy: `pnpm deploy` (build + `wrangler deploy`); `pnpm-lock.yaml` committed for reproducible builds.
-- **Active `/api` Worker:** `src/worker.ts` (bundled by `wrangler deploy`) + `assets.run_worker_first: ["/api/*"]`; static requests never invoke the Worker. Endpoints: `/api/gallery`, `/api/fanarts`, `/api/commissions/prices`, `/api/commissions/extras`, `/api/patreon/tiers`, `/api/waitlist`; unknown `/api/*` → 404 JSON, non-GET → 405.
+- **Active `/api` Worker:** `src/worker.ts` (bundled by `wrangler deploy`) + `assets.run_worker_first: ["/api/*"]`; static requests never invoke the Worker. Endpoints: `/api/gallery`, `/api/fanarts`, `/api/tags`, `/api/commissions/prices`, `/api/commissions/extras`, `/api/patreon/tiers`, `/api/waitlist`; unknown `/api/*` → 404 JSON, non-GET → 405. Artworks tagged `nsfw` are filtered out of the public gallery/fanarts/tags data (`HIDDEN_PUBLIC_TAGS` in `src/api/data.ts`).
+
+### Tag catalog & tagging GUI
+
+- `src/api/data/tags.json` is the committed tag catalog (`{id,label}` ordered); `src/constants/tags.ts` derives `ALL_TAGS`/`tagLabels` from it. Custom tags added in the local GUI are appended there and become gallery filter chips automatically via `GET /api/tags` (tags present on public gallery artworks, catalog order).
+- `scripts/tag-artworks.mjs` + `scripts/tagger/` serve a local-only app (`tag-artworks.bat` / `pnpm tag-artworks`): scans `artworks-src/`, imports dropped files, generates cached previews with `sharp`, edits `artworks-src/manifest.json` + tags catalog, and runs `scripts/upload-artworks.mjs` on demand.
 - **Custom domain**: `devamon.com.ar` attached as a **Custom Domain** of the Worker (Cloudflare manages the proxied DNS record). `www.devamon.com.ar` uses a proxied placeholder record + a **Redirect Rule** (`http.host eq "www.devamon.com.ar"` → 301 `https://devamon.com.ar` + path). No `CNAME` file in the repo; `vite.config.ts` keeps `base: '/'`. `og:url`, `canonical`, `sitemap.xml` and `robots.txt` point to the apex.
 - **Legacy**: `.github/workflows/static.yml` (GitHub Pages deploy) was deleted and GitHub Pages is disabled in the repo settings.
 

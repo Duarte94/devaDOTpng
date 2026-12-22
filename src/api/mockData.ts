@@ -3,6 +3,7 @@ import {
   commissionExtrasData,
   fanartArtworks,
   galleryArtworks,
+  getAvailableTags,
   patreonTiersData,
   pricesData,
   waitlistData,
@@ -36,3 +37,4 @@ export const pricesMock: PriceCategory[] = pricesData
 export const patreonTiersMock: PatreonTier[] = patreonTiersData
 export const waitlistMock: WaitlistResponse = waitlistData
 export const commissionExtrasMock: CommissionExtra[] = commissionExtrasData
+export const availableTagsMock: string[] = getAvailableTags(galleryMock)

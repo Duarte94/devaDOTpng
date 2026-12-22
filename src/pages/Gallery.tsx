@@ -6,10 +6,9 @@ import ArtworkGrid from '../components/ui/ArtworkGrid'
 import Pagination from '../components/ui/Pagination'
 import Lightbox from '../components/ui/Lightbox'
 import QueryError from '../components/ui/QueryError'
-import { fetchGallery } from '../api/queries'
+import { fetchGallery, fetchTags } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
 import { scrollMainToTop } from '../lib/scroll'
-import { ALL_TAGS } from '../constants/tags'
 
 const ITEMS_PER_PAGE = 8
 
@@ -22,6 +21,7 @@ export default function Gallery() {
     (signal) => fetchGallery({ page, perPage: ITEMS_PER_PAGE, tags: activeTags }, signal),
     [page, activeTags],
   )
+  const { data: availableTags } = useQuery(fetchTags, [])
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
@@ -55,7 +55,7 @@ export default function Gallery() {
         transition={{ duration: 0.3, delay: 0.1 }}
         className="mt-6"
       >
-        <FilterBar tags={Array.from(ALL_TAGS)} active={activeTags} onToggle={toggleTag} />
+        <FilterBar tags={availableTags ?? []} active={activeTags} onToggle={toggleTag} />
       </motion.div>
 
       {loading ? (

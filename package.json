@@ -14,6 +14,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "tag-artworks": "node scripts/tag-artworks.mjs",
     "deploy": "pnpm build && wrangler deploy",
     "brand-assets": "node scripts/generate-brand-assets.mjs",
     "upload-artworks": "node scripts/upload-artworks.mjs"

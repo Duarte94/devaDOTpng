@@ -33,6 +33,11 @@ export interface PatreonTier {
 
 export type CommissionStatus = 'open' | 'closed' | 'waitlist'
 
+export interface TagDef {
+  id: string
+  label: string
+}
+
 export interface WaitlistResponse {
   status: CommissionStatus
   slots: number

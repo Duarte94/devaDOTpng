@@ -1,0 +1,10 @@
+[
+  { "id": "headshot", "label": "Headshot" },
+  { "id": "halfbody", "label": "Half body" },
+  { "id": "fullbody", "label": "Full body" },
+  { "id": "oc", "label": "OC" },
+  { "id": "fanart", "label": "Fanart" },
+  { "id": "furry", "label": "Furry" },
+  { "id": "sfw", "label": "SFW" },
+  { "id": "nsfw", "label": "NSFW" }
+]
