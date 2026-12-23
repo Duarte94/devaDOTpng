@@ -41,7 +41,7 @@ export default function CommissionCard({ title, image, prices }: Props) {
             role="region"
             aria-labelledby={panelId}
           >
-            <div className="flex flex-col md:flex-row gap-6 p-6 pt-0 border-t border-white/10">
+            <div className="flex flex-col md:flex-row gap-6 p-6 border-t border-white/10">
               <img src={image} alt={title} loading="lazy" className="h-44 w-auto rounded-xl object-cover" />
               <div className="flex flex-col justify-center gap-3">
                 {prices.map((p) => (
