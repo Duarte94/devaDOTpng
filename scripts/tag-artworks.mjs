@@ -17,6 +17,7 @@ const UI_DIR = join(__dirname, 'tagger')
 const CACHE_DIR = join(ROOT, 'scripts', '.cache', 'tagger')
 const UPLOAD_SCRIPT = join(__dirname, 'upload-artworks.mjs')
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.tiff'])
+const PUBLISH_PATHS = ['src/api/artworks.generated.json', 'src/api/data/tags.json']
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -301,6 +302,70 @@ function runUpload() {
   })
 }
 
+function runGit(args) {
+  return new Promise((resolvePromise) => {
+    const child = spawn('git', args, {
+      cwd: ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    })
+    let output = ''
+    child.stdout.on('data', (chunk) => { output += chunk.toString() })
+    child.stderr.on('data', (chunk) => { output += chunk.toString() })
+    child.on('error', (err) => {
+      resolvePromise({ ok: false, code: 1, output: err.message })
+    })
+    child.on('close', (code) => {
+      resolvePromise({ ok: code === 0, code: code ?? 1, output: output.trimEnd() })
+    })
+  })
+}
+
+async function getGitStatus() {
+  const status = await runGit(['status', '--porcelain', '--', ...PUBLISH_PATHS])
+  if (!status.ok) {
+    return { hasChanges: false, files: [], branch: null, error: status.output || 'No se pudo consultar git.' }
+  }
+  const branchResult = await runGit(['rev-parse', '--abbrev-ref', 'HEAD'])
+  const branch = branchResult.ok ? branchResult.output : null
+  const files = status.output
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => line.slice(3).trim())
+    .filter((file) => PUBLISH_PATHS.includes(file))
+  return { hasChanges: files.length > 0, files, branch, error: null }
+}
+
+async function publishChanges() {
+  const status = await getGitStatus()
+  if (status.error) return { ok: false, code: 1, output: status.error }
+  if (!status.hasChanges) {
+    return { ok: true, code: 0, output: 'No hay cambios para publicar.', nothingToPublish: true }
+  }
+  if (status.branch !== 'main') {
+    return {
+      ok: false,
+      code: 1,
+      output: `Estás en la rama "${status.branch ?? 'desconocida'}". Los cambios se publican desde main.`,
+    }
+  }
+
+  const outputs = []
+  const add = await runGit(['add', '--', ...status.files])
+  if (add.output) outputs.push(add.output)
+  if (!add.ok) return { ok: false, code: add.code, output: outputs.join('\n') }
+
+  const commit = await runGit(['commit', '-m', 'chore: publish artwork updates'])
+  if (commit.output) outputs.push(commit.output)
+  if (!commit.ok) return { ok: false, code: commit.code, output: outputs.join('\n') }
+
+  const push = await runGit(['push', 'origin', 'main'])
+  if (push.output) outputs.push(push.output)
+  if (!push.ok) return { ok: false, code: push.code, output: outputs.join('\n') }
+
+  return { ok: true, code: 0, output: outputs.join('\n') }
+}
+
 function readBody(req, limit) {
   return new Promise((resolvePromise, reject) => {
     const chunks = []
@@ -367,6 +432,10 @@ async function handle(req, res) {
       sendJson(res, 200, getState())
       return
     }
+    if (pathname === '/api/git-status') {
+      sendJson(res, 200, await getGitStatus())
+      return
+    }
     if (pathname === '/api/preview') {
       const fullPath = safeResolve(url.searchParams.get('file'))
       if (!fullPath || !existsSync(fullPath)) throw new HttpError(404, 'Imagen no encontrada.')
@@ -402,6 +471,10 @@ async function handle(req, res) {
     }
     if (pathname === '/api/upload') {
       sendJson(res, 200, await runUpload())
+      return
+    }
+    if (pathname === '/api/publish') {
+      sendJson(res, 200, await publishChanges())
       return
     }
     sendJson(res, 404, { error: 'Not found' })

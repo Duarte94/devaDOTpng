@@ -121,6 +121,24 @@ input {
   border-color: #6fe0e0;
 }
 
+.btn.publish:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green);
+  background: rgba(74, 222, 128, 0.08);
+}
+
+.btn.publish.ready:not(:disabled) {
+  background: var(--green);
+  border-color: var(--green);
+  color: #04140a;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.18);
+}
+
+.btn.publish.ready:hover:not(:disabled) {
+  background: #6ee7a0;
+  border-color: #6ee7a0;
+}
+
 .btn.small {
   padding: 5px 10px;
   font-size: 12px;

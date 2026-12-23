@@ -5,6 +5,8 @@ const app = {
   filter: 'all',
   search: '',
   r2Configured: false,
+  git: { hasChanges: false, files: [], branch: null },
+  publishing: false,
 }
 
 const saveTimers = new Map()
@@ -97,6 +99,36 @@ async function loadState({ keepSelection = true } = {}) {
   render()
   if (!app.r2Configured) {
     showBanner('No se encontraron credenciales de R2 en .env: podés etiquetar y guardar, pero la subida va a fallar hasta configurarlas.', 'warn', 0)
+  }
+  refreshGitStatus().catch(() => {})
+}
+
+async function refreshGitStatus() {
+  try {
+    const data = await api('/api/git-status')
+    app.git = data
+  } catch {
+    app.git = { hasChanges: false, files: [], branch: null }
+  }
+  updatePublishButton()
+}
+
+function updatePublishButton() {
+  const button = $('#publishBtn')
+  if (!button) return
+  const ready = Boolean(app.git?.hasChanges) && !app.publishing
+  button.disabled = !ready
+  button.classList.toggle('ready', ready)
+  if (app.publishing) {
+    button.textContent = 'Publicando…'
+    button.title = 'Subiendo los cambios a GitHub…'
+  } else if (app.git?.hasChanges) {
+    const count = app.git.files?.length ?? 0
+    button.textContent = 'Publicar cambios'
+    button.title = `Commit + push a main (${count} archivo${count === 1 ? '' : 's'})`
+  } else {
+    button.textContent = 'Publicar cambios'
+    button.title = 'No hay cambios pendientes para publicar'
   }
 }
 
@@ -331,6 +363,7 @@ function bindDetailEvents(file) {
       renderList()
       renderDetail()
       setSaveStatus(res.existed ? 'Ese tag ya existía ✓' : 'Tag agregado ✓')
+      refreshGitStatus().catch(() => {})
       requestAnimationFrame(() => $('#newTagInput')?.focus())
     } catch (err) {
       showError(`No se pudo agregar el tag: ${err.message}`)
@@ -368,6 +401,7 @@ function render() {
   if (uploadBtn) {
     uploadBtn.title = app.r2Configured ? '' : 'Faltan credenciales de R2 en .env'
   }
+  updatePublishButton()
 }
 
 function selectFile(fileName) {
@@ -445,9 +479,9 @@ async function uploadToR2() {
     if (res.ok) {
       const count = res.generatedCount ?? ''
       text += `\n\n✓ Listo. ${count} obra(s) en artworks.generated.json.`
-      text += '\nAhora commiteá y pusheá los cambios (artworks.generated.json, src/api/data/tags.json) para que se vean en el sitio.'
+      text += '\nAhora tocá "Publicar cambios" para commitear, pushear y que se vea en el sitio.'
       logTitle.textContent = 'Subida a R2 completada ✓'
-      showBanner('Obras subidas a R2. Acordate de commitear y pushear para publicarlas.', 'success', 7000)
+      showBanner('Obras subidas a R2. Ahora tocá "Publicar cambios" para que se vean en el sitio.', 'success', 7000)
     } else {
       text += `\n\n✗ La subida falló (código ${res.code}).`
       logTitle.textContent = 'Error al subir a R2'
@@ -463,6 +497,53 @@ async function uploadToR2() {
   } finally {
     uploadBtn.disabled = false
     uploadBtn.textContent = 'Subir a R2'
+    await refreshGitStatus()
+  }
+}
+
+async function publishChanges() {
+  if (app.publishing) return
+  if (!app.git?.hasChanges) {
+    showBanner('No hay cambios para publicar.', 'info', 3000)
+    return
+  }
+
+  app.publishing = true
+  updatePublishButton()
+
+  const panel = $('#logPanel')
+  const logTitle = $('#logTitle')
+  const logOutput = $('#logOutput')
+  panel.classList.remove('hidden')
+  logTitle.textContent = 'Publicando cambios (commit + push)…'
+  logOutput.textContent = 'Ejecutando git add / commit / push…'
+
+  try {
+    const res = await api('/api/publish', { method: 'POST' })
+    let text = res.output || '(sin salida)'
+    if (res.ok) {
+      if (res.nothingToPublish) {
+        logTitle.textContent = 'No había cambios para publicar'
+      } else {
+        text += '\n\n✓ Publicado en GitHub. Cloudflare Workers Builds va a deployar el sitio en ~1 minuto.'
+        logTitle.textContent = 'Cambios publicados ✓'
+        showBanner('Cambios publicados. El sitio se actualiza en ~1 minuto.', 'success', 7000)
+      }
+    } else {
+      text += `\n\n✗ No se pudo publicar (código ${res.code}).`
+      logTitle.textContent = 'Error al publicar'
+      showError('No se pudo publicar. Mirá el detalle abajo.')
+    }
+    logOutput.textContent = text
+    logOutput.scrollTop = 0
+  } catch (err) {
+    logTitle.textContent = 'Error al publicar'
+    logOutput.textContent = err.message
+    showError(`Error al publicar: ${err.message}`)
+  } finally {
+    app.publishing = false
+    updatePublishButton()
+    await refreshGitStatus()
   }
 }
 
@@ -505,6 +586,7 @@ function init() {
   })
 
   $('#uploadBtn').addEventListener('click', uploadToR2)
+  $('#publishBtn').addEventListener('click', publishChanges)
   $('#logClose').addEventListener('click', () => $('#logPanel').classList.add('hidden'))
 
   $('#searchInput').addEventListener('input', (event) => {

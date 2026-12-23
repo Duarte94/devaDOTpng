@@ -178,7 +178,7 @@ Two distinct sources:
 ### Tag catalog & tagging GUI
 
 - `src/api/data/tags.json` is the committed tag catalog (`{id,label}` ordered); `src/constants/tags.ts` derives `ALL_TAGS`/`tagLabels` from it. Custom tags added in the local GUI are appended there and become gallery filter chips automatically via `GET /api/tags` (tags present on public gallery artworks, catalog order).
-- `scripts/tag-artworks.mjs` + `scripts/tagger/` serve a local-only app (`tag-artworks.bat` / `pnpm tag-artworks`): scans `artworks-src/`, imports dropped files, generates cached previews with `sharp`, edits `artworks-src/manifest.json` + tags catalog, and runs `scripts/upload-artworks.mjs` on demand.
+- `scripts/tag-artworks.mjs` + `scripts/tagger/` serve a local-only app (`tag-artworks.bat` / `pnpm tag-artworks`): scans `artworks-src/`, imports dropped files, generates cached previews with `sharp`, edits `artworks-src/manifest.json` + tags catalog, runs `scripts/upload-artworks.mjs` on demand, and exposes **Publicar cambios** (`GET /api/git-status`, `POST /api/publish`) which git-adds only `src/api/artworks.generated.json` + `src/api/data/tags.json`, commits and pushes to `main`.
 - **Custom domain**: `devamon.com.ar` attached as a **Custom Domain** of the Worker (Cloudflare manages the proxied DNS record). `www.devamon.com.ar` uses a proxied placeholder record + a **Redirect Rule** (`http.host eq "www.devamon.com.ar"` → 301 `https://devamon.com.ar` + path). No `CNAME` file in the repo; `vite.config.ts` keeps `base: '/'`. `og:url`, `canonical`, `sitemap.xml` and `robots.txt` point to the apex.
 - **Legacy**: `.github/workflows/static.yml` (GitHub Pages deploy) was deleted and GitHub Pages is disabled in the repo settings.
 
