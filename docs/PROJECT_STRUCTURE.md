@@ -30,12 +30,12 @@ devaDOTpng/
 │   ├── PROJECT_STATUS.md       # Diagnóstico, pendientes y roadmap (deploy en CF Workers)
 │   └── upload-artworks.md      # Full guide to the R2 upload pipeline
 ├── scripts/
-│   ├── generate-brand-assets.mjs  # favicon + apple-touch + OG image from devasign.svg
+│   ├── generate-brand-assets.mjs  # favicon/app icons from deva-mascot.png + OG image from devasign.svg
 │   ├── tag-artworks.mjs        # Local panel server (127.0.0.1): artworks, fanarts, waitlist, publish (git)
 │   ├── tagger/                 # GUI assets for tag-artworks.mjs (index.html, app.js, style.css)
 │   └── upload-artworks.mjs     # Generates WebP variants, uploads to R2, writes manifest
 ├── tag-artworks.bat            # Windows launcher for the tagging GUI
-├── public/                     # favicon.svg/png, apple-touch-icon, icon-192/512, og-image, site.webmanifest, robots.txt, sitemap.xml
+├── public/                     # favicon-32x32, apple-touch-icon, icon-192/512, og-image, site.webmanifest, robots.txt, sitemap.xml
 ├── wrangler.jsonc              # Worker config: main src/worker.ts + assets from ./dist + SPA fallback + run_worker_first /api/*
 └── src/
     ├── main.tsx                # React root mount + StrictMode
@@ -140,7 +140,8 @@ Two distinct sources:
    - `hero-512/768/1024/1920.png` + `.webp`, `hero-invite.png` (used by `Hero`).
    - `commission-banner.png`, `patreon-banner.png` (used by `Home`).
    - `commission-headshot.webp`, `commission-half-body.webp`, `commission-full-body.webp` (example images per category in `Commissions`).
-   - `devasign.svg` (logo in `Navbar`/`Footer`).
+   - `deva-mascot.png` (mascot source for `pnpm brand-assets` → favicon and app icons).
+   - `devasign.svg` (logo in `Navbar`/`Footer`; wordmark source for the OG image).
 2. **R2-hosted artwork** (gallery + fanart only): high-res images live on Cloudflare R2, served via Cloudflare CDN at `https://cdn.devamon.com.ar`. Only the manifest is committed.
 
 ### Upload pipeline (`scripts/upload-artworks.mjs`)

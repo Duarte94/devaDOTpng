@@ -14,7 +14,7 @@ React 19 + TypeScript + Vite + Tailwind CSS v4. react-router-dom v7 for SPA navi
 | `pnpm build` | TypeScript check + Vite production build to `dist/` |
 | `pnpm preview` | Preview production build locally |
 | `pnpm lint` | Run oxlint |
-| `pnpm brand-assets` | Regenerate favicon/OG icons in `public/` from `src/assets/devasign.svg` |
+| `pnpm brand-assets` | Regenerate favicon/app icons (mascot `src/assets/deva-mascot.png`) + OG image in `public/` |
 
 ## Pages / Routes
 
@@ -34,7 +34,7 @@ React 19 + TypeScript + Vite + Tailwind CSS v4. react-router-dom v7 for SPA navi
 - `src/components/` — shared components (Navbar, Footer, Hero, ToSModal, CommissionCard, PatreonCard, Pagination)
 - `src/pages/` — route page components
 - `src/index.css` — Tailwind import + global styles
-- `public/` — favicon, apple-touch icon, OG image, `site.webmanifest`, `robots.txt`, `sitemap.xml`
+- `public/` — `favicon-32x32.png` (mascot), apple-touch icon, icon-192/512, `og-image.png`, `site.webmanifest`, `robots.txt`, `sitemap.xml`
 
 ## CI / Deploy
 
