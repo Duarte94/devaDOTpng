@@ -12,12 +12,19 @@ const ROOT = resolve(__dirname, '..')
 const SRC_DIR = join(ROOT, 'artworks-src')
 const MANIFEST_PATH = join(SRC_DIR, 'manifest.json')
 const TAGS_PATH = join(ROOT, 'src', 'api', 'data', 'tags.json')
+const WAITLIST_PATH = join(ROOT, 'src', 'api', 'data', 'waitlist.json')
 const GENERATED_PATH = join(ROOT, 'src', 'api', 'artworks.generated.json')
 const UI_DIR = join(__dirname, 'tagger')
 const CACHE_DIR = join(ROOT, 'scripts', '.cache', 'tagger')
 const UPLOAD_SCRIPT = join(__dirname, 'upload-artworks.mjs')
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.tiff'])
-const PUBLISH_PATHS = ['src/api/artworks.generated.json', 'src/api/data/tags.json']
+const PUBLISH_PATHS = [
+  'src/api/artworks.generated.json',
+  'src/api/data/tags.json',
+  'src/api/data/waitlist.json',
+]
+const WAITLIST_STATUSES = new Set(['open', 'closed', 'waitlist'])
+const ENTRY_STATUSES = new Set(['waiting', 'accepted', 'ongoing', 'finished', 'refunded', 'cancelled'])
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -155,6 +162,40 @@ function loadTags() {
   return raw.filter((tag) => tag && typeof tag.id === 'string' && typeof tag.label === 'string')
 }
 
+function normalizeWaitlist(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {}
+  const status = WAITLIST_STATUSES.has(data.status) ? data.status : 'open'
+  const toCount = (value) => {
+    const num = Number(value)
+    return Number.isFinite(num) && num >= 0 ? Math.min(9999, Math.floor(num)) : 0
+  }
+  const entries = []
+  if (Array.isArray(data.entries)) {
+    for (const entry of data.entries) {
+      if (typeof entry === 'string') {
+        entries.push({ name: entry.trim().slice(0, 80), status: 'waiting' })
+      } else if (entry && typeof entry === 'object') {
+        const statusValue = String(entry.status ?? '').toLowerCase()
+        entries.push({
+          name: String(entry.name ?? '').trim().slice(0, 80),
+          status: ENTRY_STATUSES.has(statusValue) ? statusValue : 'waiting',
+        })
+      }
+    }
+  }
+  return { status, slots: toCount(data.slots), total: toCount(data.total), entries }
+}
+
+function loadWaitlist() {
+  return normalizeWaitlist(readJson(WAITLIST_PATH, { status: 'open', slots: 0, total: 0, entries: [] }))
+}
+
+function saveWaitlist(body) {
+  const data = normalizeWaitlist(body)
+  writeFileSync(WAITLIST_PATH, JSON.stringify(data, null, 2) + '\n', 'utf-8')
+  return { ok: true, waitlist: data }
+}
+
 function getState() {
   const manifest = loadManifestMap()
   const files = listArtworkFiles().map((file) => {
@@ -182,6 +223,7 @@ function getState() {
   return {
     files,
     tags: loadTags(),
+    waitlist: loadWaitlist(),
     r2Configured,
     generatedCount,
   }
@@ -479,6 +521,10 @@ async function handle(req, res) {
       sendJson(res, 200, await getGitStatus())
       return
     }
+    if (pathname === '/api/waitlist') {
+      sendJson(res, 200, loadWaitlist())
+      return
+    }
     if (pathname === '/api/preview') {
       const fullPath = safeResolve(url.searchParams.get('file'))
       if (!fullPath || !existsSync(fullPath)) throw new HttpError(404, 'Imagen no encontrada.')
@@ -502,6 +548,11 @@ async function handle(req, res) {
     if (pathname === '/api/tags') {
       const body = await readJsonBody(req)
       sendJson(res, 200, addTag(body))
+      return
+    }
+    if (pathname === '/api/waitlist') {
+      const body = await readJsonBody(req)
+      sendJson(res, 200, saveWaitlist(body))
       return
     }
     if (pathname === '/api/import') {

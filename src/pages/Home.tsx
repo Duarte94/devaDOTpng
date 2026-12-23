@@ -6,6 +6,7 @@ import Button from '../components/ui/Button'
 import QueryError from '../components/ui/QueryError'
 import { fetchWaitlist } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
+import { ENTRY_STATUS_META } from '../constants/waitlist'
 import { LINKS } from '../constants/links'
 import commissionBanner from '../assets/commission-banner.png'
 import patreonBanner from '../assets/patreon-banner.png'
@@ -36,7 +37,7 @@ export default function Home() {
   return (
     <>
       <h1 className="sr-only">Deva.png — Artist Portfolio</h1>
-      <Hero />
+      <Hero commissionStatus={waitlist?.status} />
       <main className="max-w-6xl mx-auto px-4 py-12 space-y-16">
         <motion.section {...fadeUp}>
           <GlassCard className="p-8">
@@ -120,14 +121,18 @@ export default function Home() {
                   Available slots: {waitlist.slots}/{waitlist.total}
                 </p>
                 <div className="space-y-2">
-                  {waitlist.entries.map((name, index) => (
-                    <div
-                      key={`${name}-${index}`}
-                      className="flex items-center justify-center h-12 rounded-xl border border-white/10 bg-white/5 text-cyan font-medium text-sm"
-                    >
-                      {name}
-                    </div>
-                  ))}
+                  {waitlist.entries.filter((entry) => entry.name.trim()).map((entry, index) => {
+                    const meta = ENTRY_STATUS_META[entry.status] ?? ENTRY_STATUS_META.waiting
+                    return (
+                      <div
+                        key={`${entry.name}-${index}`}
+                        className="flex items-center justify-between gap-2 min-h-11 px-4 py-2 rounded-xl border border-white/10 bg-white/5 text-sm"
+                      >
+                        <span className="text-cyan font-medium truncate">{entry.name}</span>
+                        <Badge variant={meta.badge} className="shrink-0">{meta.label}</Badge>
+                      </div>
+                    )
+                  })}
                 </div>
               </>
             ) : null}

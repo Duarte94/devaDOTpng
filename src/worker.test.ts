@@ -18,6 +18,7 @@ describe('worker API', () => {
     const body = await res.json()
     expect(['open', 'waitlist', 'closed']).toContain(body.status)
     expect(Array.isArray(body.entries)).toBe(true)
+    expect(body.entries[0]).toMatchObject({ name: expect.any(String), status: expect.any(String) })
   })
 
   it('paginates gallery items according to query params', async () => {

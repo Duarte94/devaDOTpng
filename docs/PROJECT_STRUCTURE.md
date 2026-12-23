@@ -31,7 +31,7 @@ devaDOTpng/
 │   └── upload-artworks.md      # Full guide to the R2 upload pipeline
 ├── scripts/
 │   ├── generate-brand-assets.mjs  # favicon + apple-touch + OG image from devasign.svg
-│   ├── tag-artworks.mjs        # Local tagging GUI server (127.0.0.1): imports files, writes manifest/tags, uploads to R2
+│   ├── tag-artworks.mjs        # Local panel server (127.0.0.1): artworks, fanarts, waitlist, publish (git)
 │   ├── tagger/                 # GUI assets for tag-artworks.mjs (index.html, app.js, style.css)
 │   └── upload-artworks.mjs     # Generates WebP variants, uploads to R2, writes manifest
 ├── tag-artworks.bat            # Windows launcher for the tagging GUI
@@ -43,7 +43,7 @@ devaDOTpng/
     ├── worker.ts               # Cloudflare Worker: serves /api/* from shared data, delegates the rest to assets
     ├── index.css               # Tailwind import, @theme tokens, .glass utilities, base resets
     ├── api/                    # Data layer (see Data Flow)
-    │   ├── types.ts            # ArtworkItem, PriceTier, PriceCategory, PatreonTier, CommissionStatus, WaitlistResponse, Paginated<T>
+    │   ├── types.ts            # ArtworkItem, PriceTier, PriceCategory, PatreonTier, CommissionStatus/EntryStatus, WaitlistEntry, WaitlistResponse, Paginated<T>
     │   ├── client.ts           # Axios instance (baseURL from VITE_API_URL)
     │   ├── data.ts             # Shared typed data (artworks manifest + JSON data files)
     │   ├── data/               # Single source of truth: prices.json, extras.json, patreon-tiers.json, waitlist.json, tags.json
@@ -91,9 +91,9 @@ Defined in `src/App.tsx` (all wrapped in `<MotionConfig>` and a `bg-black` flex 
 
 - **`types.ts`** — Shared interfaces:
   - `ArtworkItem` — `id`, `title`, `image` (required) + optional `thumb`, `tags`, `username`, `sourceUrl` (fanart credit link), `kind` (`gallery` | `fanart`; legacy `username` entries count as fanart), `date` (`YYYY-MM-DD`), `width`, `height`. Public gallery/fanart lists are sorted newest first (`sortArtworksNewestFirst` in `data.ts`; undated items go last); `isFanartArtwork` in `data.ts` routes between `/api/gallery` and `/api/fanarts`.
-  - `PriceTier`, `PriceCategory` (`{title, prices: PriceTier[]}`), `PatreonTier` (`{name, description, price, highlighted}`), `CommissionStatus` (`open | closed | waitlist`), `WaitlistResponse` (`{status, slots, total, entries}`), and `Paginated<T>` (`{items, total, page, perPage}`).
+  - `CommissionStatus` (`open | closed | waitlist`), `CommissionEntryStatus` (`waiting | accepted | ongoing | finished | refunded | cancelled`), `WaitlistEntry` (`{name, status}`), `WaitlistResponse` (`{status, slots, total, entries}`), and `Paginated<T>` (`{items, total, page, perPage}`).
 - **`client.ts`** — Single `axios` instance with `baseURL: import.meta.env.VITE_API_URL ?? '/api'`.
-- **`data/` + `data.ts`** — Single source of truth shared by the Worker and dev mocks: `prices.json`, `extras.json`, `patreon-tiers.json`, `waitlist.json` (status + entries editable per commit) and `artworks.generated.json`. `galleryArtworks` filters out items with `username`; `fanartArtworks` keeps them.
+- **`data/` + `data.ts`** — Single source of truth shared by the Worker and dev mocks: `prices.json`, `extras.json`, `patreon-tiers.json`, `waitlist.json` (`{status, slots, total, entries: [{name, status}]}`, editable from the panel's Waitlist tab) and `artworks.generated.json`. `galleryArtworks`/`fanartArtworks` route via `isFanartArtwork` and hide `nsfw`.
 - **`paginate.ts`** — Shared page/perPage slicing and tag filtering used by both `src/worker.ts` and `setupMock.ts`.
 - **`setupMock.ts`** — Dev-only `axios-mock-adapter` (`delayResponse: 400`) using the same helpers. Endpoints: `GET /gallery` (`page`, `perPage`, `tags` CSV), `GET /fanarts`, `GET /commissions/prices`, `GET /commissions/extras`, `GET /patreon/tiers`, `GET /waitlist`.
 - **`mockData.ts`** — Dev-only mock payloads: shared data + inline `sampleGallery`/`sampleFanarts` SVG placeholders when the real manifest is empty (so `pnpm dev` works without R2 uploads).
@@ -178,7 +178,7 @@ Two distinct sources:
 ### Tag catalog & tagging GUI
 
 - `src/api/data/tags.json` is the committed tag catalog (`{id,label}` ordered); `src/constants/tags.ts` derives `ALL_TAGS`/`tagLabels` from it. Custom tags added in the local GUI are appended there and become gallery filter chips automatically via `GET /api/tags` (tags present on public gallery artworks, catalog order).
-- `scripts/tag-artworks.mjs` + `scripts/tagger/` serve a local-only app (`tag-artworks.bat` / `pnpm tag-artworks`): **Galería/Fanarts** tabs, scans `artworks-src/`, imports dropped/pasted-from-clipboard files (`kind` preserved; fanart imports stamp `kind: "fanart"`), edits `artworks-src/manifest.json` (title, tags, `username`, `sourceUrl`, date), generates cached previews with `sharp`, runs `scripts/upload-artworks.mjs` on demand, and exposes **Publicar cambios** (`GET /api/git-status`, `POST /api/publish`) which git-adds only `src/api/artworks.generated.json` + `src/api/data/tags.json`, commits and pushes to `main`.
+- `scripts/tag-artworks.mjs` + `scripts/tagger/` serve the local **Panel de Deva.png** (`tag-artworks.bat` / `pnpm tag-artworks`): **Galería / Fanarts / Waitlist** tabs. Artwork tabs scan `artworks-src/`, import dropped/pasted-from-clipboard files (`kind` preserved; fanart imports stamp `kind: "fanart"`), edit `artworks-src/manifest.json` (title, tags, `username`, `sourceUrl`, date), generate cached previews with `sharp`, and run `scripts/upload-artworks.mjs` on demand. **Waitlist** tab edits `src/api/data/waitlist.json` (`GET/POST /api/waitlist`: global `open|waitlist|closed`, slots, total, entries with `waiting|accepted|ongoing|finished|refunded|cancelled`). **Publicar cambios** (`GET /api/git-status`, `POST /api/publish`) git-adds only `src/api/artworks.generated.json`, `src/api/data/tags.json` and `src/api/data/waitlist.json`, commits and pushes to `main`. Home shows waitlist entries with status badges; Hero/Commissions CTA follows the global status (`Request now` / `Join waitlist` / disabled `Commissions closed`).
 - **Custom domain**: `devamon.com.ar` attached as a **Custom Domain** of the Worker (Cloudflare manages the proxied DNS record). `www.devamon.com.ar` uses a proxied placeholder record + a **Redirect Rule** (`http.host eq "www.devamon.com.ar"` → 301 `https://devamon.com.ar` + path). No `CNAME` file in the repo; `vite.config.ts` keeps `base: '/'`. `og:url`, `canonical`, `sitemap.xml` and `robots.txt` point to the apex.
 - **Legacy**: `.github/workflows/static.yml` (GitHub Pages deploy) was deleted and GitHub Pages is disabled in the repo settings.
 

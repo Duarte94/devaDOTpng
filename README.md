@@ -25,13 +25,14 @@ corepack pnpm exec wrangler dev
 
 ### GUI to tag artworks (recommended)
 
-Double-click **`tag-artworks.bat`** (or run `pnpm tag-artworks`) to open a local tagging app (`127.0.0.1` only — never deployed):
+Double-click **`tag-artworks.bat`** (or run `pnpm tag-artworks`) to open the local panel **“Panel de Deva.png”** (`127.0.0.1` only — never deployed):
 
-- **Galería / Fanarts tabs**: separate lists in the sidebar (new files inherit the active tab's type).
+- **Galería / Fanarts / Waitlist tabs**: separate sections in the top bar. New artwork files inherit the active artwork tab's type.
 - **Gallery**: drag & drop images (or **+ Agregar archivos**) to copy them into `artworks-src/`. Set title, date (newest artworks are shown first), toggle tags, and create new tags on the fly (persisted in `src/api/data/tags.json`; they appear as gallery filters once used). Gallery artworks get the baked-in diagonal **DEVAMON** watermark.
 - **Fanarts**: copy an image from the original post (`clic derecho → Copiar imagen`), switch to the **Fanarts** tab and press **Ctrl+V** (or **Pegar imagen**). Fill **Autor/a** and the **Link de la publicación original**: the author name becomes a clickable link to that post on the site. Fanarts are uploaded **without watermark**.
 - **Upload to R2** runs the upload pipeline from the app and updates `src/api/artworks.generated.json`; R2 keys live under the versioned `v2/` prefix.
-- **Publicar cambios** (commit + push) appears enabled after uploading or editing tags: stages only `src/api/artworks.generated.json` and `src/api/data/tags.json`, commits and pushes to `main` (Cloudflare deploys in ~1 min). No need to use git manually.
+- **Waitlist tab**: edit commission status (`OPEN` / `WAITLIST` / `CLOSED`), available slots and total, and the people list (name + one of `Waiting`, `Accepted`, `Ongoing`, `Finished`, `Refunded`, `Cancelled`, reorder ↑/↓, remove, add). Saved to `src/api/data/waitlist.json`; Home displays every entry with its colored status badge. Hero/Commissions CTA follows the global status (`Request now` / `Join waitlist` / disabled `Commissions closed`).
+- **Publicar cambios** (commit + push) appears enabled after uploading, editing tags or editing the waitlist: stages only `src/api/artworks.generated.json`, `src/api/data/tags.json` and `src/api/data/waitlist.json`, commits and pushes to `main` (Cloudflare deploys in ~1 min). No need to use git manually.
 - Gallery/lightbox artwork images block right-click, drag and mobile long-press (deterrent only; the watermark is the real protection).
 - Artworks tagged `nsfw` are uploaded/stored but excluded from the public gallery and fanarts APIs.
 

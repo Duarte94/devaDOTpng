@@ -1,6 +1,7 @@
 const app = {
   files: [],
   tags: [],
+  waitlist: { status: 'open', slots: 0, total: 0, entries: [] },
   selected: null,
   tab: 'gallery',
   filter: 'all',
@@ -10,9 +11,24 @@ const app = {
   publishing: false,
 }
 
+const WAITLIST_TABS = ['gallery', 'fanart', 'waitlist']
+const WAITLIST_GLOBAL_STATUSES = [
+  { id: 'open', label: 'OPEN' },
+  { id: 'waitlist', label: 'WAITLIST' },
+  { id: 'closed', label: 'CLOSED' },
+]
+const ENTRY_STATUS_OPTIONS = [
+  { id: 'waiting', label: 'Waiting' },
+  { id: 'accepted', label: 'Accepted' },
+  { id: 'ongoing', label: 'Ongoing' },
+  { id: 'finished', label: 'Finished' },
+  { id: 'refunded', label: 'Refunded' },
+  { id: 'cancelled', label: 'Cancelled' },
+]
+
 try {
   const savedTab = localStorage.getItem('tagger-tab')
-  if (savedTab === 'fanart' || savedTab === 'gallery') app.tab = savedTab
+  if (WAITLIST_TABS.includes(savedTab)) app.tab = savedTab
 } catch {
   // Ignore unavailable storage and default to Galería.
 }
@@ -20,6 +36,8 @@ try {
 const saveTimers = new Map()
 const saveChains = new Map()
 let bannerTimer = null
+let waitlistSaveTimer = null
+let waitlistSaveChain = Promise.resolve()
 
 function $(selector) {
   return document.querySelector(selector)
@@ -137,10 +155,13 @@ async function loadState({ keepSelection = true } = {}) {
   const data = await api('/api/state')
   app.files = data.files
   app.tags = data.tags
+  app.waitlist = data.waitlist || { status: 'open', slots: 0, total: 0, entries: [] }
   app.r2Configured = data.r2Configured
-  const filesInTab = tabFiles(app.tab)
-  if (!keepSelection || !filesInTab.some((file) => file.file === app.selected)) {
-    app.selected = filesInTab[0]?.file ?? null
+  if (app.tab !== 'waitlist') {
+    const filesInTab = tabFiles(app.tab)
+    if (!keepSelection || !filesInTab.some((file) => file.file === app.selected)) {
+      app.selected = filesInTab[0]?.file ?? null
+    }
   }
   render()
   if (!app.r2Configured) {
@@ -238,12 +259,12 @@ function renderStats() {
 }
 
 function renderTabs() {
-  const counts = { gallery: 0, fanart: 0 }
+  const counts = { gallery: 0, fanart: 0, waitlist: app.waitlist?.entries?.length ?? 0 }
   for (const file of app.files) counts[fileKind(file)]++
   document.querySelectorAll('.tab').forEach((button) => {
     const tab = button.dataset.tab
     const active = tab === app.tab
-    const baseLabel = tab === 'fanart' ? 'Fanarts' : 'Galería'
+    const baseLabel = tab === 'fanart' ? 'Fanarts' : tab === 'waitlist' ? 'Waitlist' : 'Galería'
     button.textContent = `${baseLabel} (${counts[tab] ?? 0})`
     button.classList.toggle('active', active)
     button.setAttribute('aria-selected', String(active))
@@ -499,14 +520,235 @@ async function toggleTag(file, tagId) {
   await saveArtwork(file.file)
 }
 
+function setWaitlistSaveStatus(text) {
+  const el = $('#waitlistSaveStatus')
+  if (el) el.textContent = text
+}
+
+function saveWaitlistNow() {
+  if (!app.waitlist) return Promise.resolve()
+  const payload = JSON.stringify(app.waitlist)
+  waitlistSaveChain = waitlistSaveChain
+    .catch(() => {})
+    .then(async () => {
+      try {
+        const res = await api('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+        })
+        app.waitlist = res.waitlist
+        setWaitlistSaveStatus('Guardado ✓')
+        refreshGitStatus().catch(() => {})
+      } catch (err) {
+        setWaitlistSaveStatus('Error al guardar')
+        showError(`No se pudo guardar la waitlist: ${err.message}`)
+      }
+    })
+  return waitlistSaveChain
+}
+
+function queueWaitlistSave(delay = 350) {
+  setWaitlistSaveStatus('Guardando…')
+  clearTimeout(waitlistSaveTimer)
+  waitlistSaveTimer = setTimeout(() => {
+    waitlistSaveTimer = null
+    saveWaitlistNow()
+  }, delay)
+}
+
+async function flushWaitlistSave() {
+  if (!waitlistSaveTimer) {
+    await waitlistSaveChain.catch(() => {})
+    return
+  }
+  clearTimeout(waitlistSaveTimer)
+  waitlistSaveTimer = null
+  await saveWaitlistNow()
+}
+
+function parseWaitlistCount(value) {
+  const num = Number(value)
+  return Number.isFinite(num) && num >= 0 ? Math.min(9999, Math.floor(num)) : 0
+}
+
+function renderWaitlist() {
+  const view = $('#waitlistView')
+  if (!view) return
+  const wl = app.waitlist || { status: 'open', slots: 0, total: 0, entries: [] }
+  const entries = Array.isArray(wl.entries) ? wl.entries : []
+  const statusButtons = WAITLIST_GLOBAL_STATUSES.map((option) => {
+    const active = wl.status === option.id ? ' active' : ''
+    return `<button type="button" class="seg-btn${active}" data-status="${option.id}">${option.label}</button>`
+  }).join('')
+
+  const rows = entries.map((entry, index) => {
+    const status = ENTRY_STATUS_OPTIONS.some((option) => option.id === entry.status)
+      ? entry.status
+      : 'waiting'
+    const rowStatusButtons = ENTRY_STATUS_OPTIONS.map((option) => {
+      const active = status === option.id ? ' active' : ''
+      return `<button type="button" class="status-btn${active}" data-index="${index}" data-status="${option.id}">${option.label}</button>`
+    }).join('')
+    return `
+      <div class="wl-row" data-index="${index}">
+        <input class="input wl-name" type="text" value="${esc(entry.name)}" data-index="${index}" placeholder="@usuario o nombre" aria-label="Usuario ${index + 1}" autocomplete="off" maxlength="80" />
+        <div class="wl-statuses" role="group" aria-label="Estado de ${esc(entry.name || `persona ${index + 1}`)}">${rowStatusButtons}</div>
+        <div class="wl-row-actions">
+          <button type="button" class="icon-btn" data-action="up" data-index="${index}" aria-label="Subir" title="Subir" ${index === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="icon-btn" data-action="down" data-index="${index}" aria-label="Bajar" title="Bajar" ${index === entries.length - 1 ? 'disabled' : ''}>↓</button>
+          <button type="button" class="icon-btn danger" data-action="remove" data-index="${index}" aria-label="Eliminar" title="Eliminar">×</button>
+        </div>
+      </div>
+    `
+  }).join('')
+
+  view.innerHTML = `
+    <div class="wl-inner">
+      <div class="detail-head">
+        <div>
+          <h2>Waitlist</h2>
+          <p class="file-path">src/api/data/waitlist.json</p>
+        </div>
+        <span id="waitlistSaveStatus" class="save-status"></span>
+      </div>
+
+      <div class="wl-card">
+        <div class="wl-global">
+          <div class="field">
+            <span>Estado de comisiones</span>
+            <div class="seg" role="group" aria-label="Estado de comisiones">${statusButtons}</div>
+          </div>
+          <label class="field">
+            <span>Slots disponibles</span>
+            <input id="wlSlots" class="input" type="number" min="0" max="9999" step="1" value="${esc(wl.slots)}" />
+          </label>
+          <label class="field">
+            <span>Total</span>
+            <input id="wlTotal" class="input" type="number" min="0" max="9999" step="1" value="${esc(wl.total)}" />
+          </label>
+        </div>
+      </div>
+
+      <div class="wl-card">
+        <div class="wl-list" id="wlList">
+          ${rows || '<p class="wl-empty">Todavía no hay nadie en la waitlist.</p>'}
+        </div>
+        <div class="wl-footer" style="margin-top: 14px;">
+          <button type="button" class="btn" id="wlAddBtn">+ Agregar persona</button>
+          <span class="hint">Los estados se publican en Home tal cual (transparencia).</span>
+        </div>
+      </div>
+    </div>
+  `
+  bindWaitlistEvents()
+}
+
+function bindWaitlistEvents() {
+  const view = $('#waitlistView')
+  if (!view) return
+
+  view.querySelectorAll('.seg-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      app.waitlist.status = button.dataset.status
+      view.querySelectorAll('.seg-btn').forEach((other) => {
+        other.classList.toggle('active', other === button)
+      })
+      queueWaitlistSave(0)
+    })
+  })
+
+  const slotsInput = $('#wlSlots')
+  const totalInput = $('#wlTotal')
+  slotsInput?.addEventListener('input', () => {
+    app.waitlist.slots = parseWaitlistCount(slotsInput.value)
+    queueWaitlistSave(350)
+  })
+  totalInput?.addEventListener('input', () => {
+    app.waitlist.total = parseWaitlistCount(totalInput.value)
+    queueWaitlistSave(350)
+  })
+  slotsInput?.addEventListener('blur', () => { slotsInput.value = String(app.waitlist.slots) })
+  totalInput?.addEventListener('blur', () => { totalInput.value = String(app.waitlist.total) })
+
+  const list = $('#wlList')
+  list?.addEventListener('input', (event) => {
+    const input = event.target.closest('input.wl-name')
+    if (!input) return
+    const index = Number(input.dataset.index)
+    if (!app.waitlist.entries[index]) return
+    app.waitlist.entries[index].name = input.value
+    queueWaitlistSave(350)
+  })
+
+  list?.addEventListener('click', (event) => {
+    const statusButton = event.target.closest('button.status-btn')
+    if (statusButton) {
+      const index = Number(statusButton.dataset.index)
+      const entry = app.waitlist.entries[index]
+      const status = statusButton.dataset.status
+      if (!entry || !ENTRY_STATUS_OPTIONS.some((option) => option.id === status)) return
+      entry.status = status
+      const row = statusButton.closest('.wl-row')
+      row?.querySelectorAll('.status-btn').forEach((button) => {
+        button.classList.toggle('active', button === statusButton)
+      })
+      queueWaitlistSave(0)
+      return
+    }
+
+    const actionButton = event.target.closest('button[data-action]')
+    if (!actionButton) return
+    const index = Number(actionButton.dataset.index)
+    const action = actionButton.dataset.action
+    const entries = app.waitlist.entries
+    if (action === 'remove') {
+      entries.splice(index, 1)
+      renderWaitlist()
+      renderTabs()
+      queueWaitlistSave(0)
+    } else if (action === 'up' && index > 0) {
+      ;[entries[index - 1], entries[index]] = [entries[index], entries[index - 1]]
+      renderWaitlist()
+      queueWaitlistSave(0)
+    } else if (action === 'down' && index < entries.length - 1) {
+      ;[entries[index + 1], entries[index]] = [entries[index], entries[index + 1]]
+      renderWaitlist()
+      queueWaitlistSave(0)
+    }
+  })
+
+  $('#wlAddBtn')?.addEventListener('click', () => {
+    app.waitlist.entries.push({ name: '', status: 'waiting' })
+    renderWaitlist()
+    renderTabs()
+    queueWaitlistSave(0)
+    requestAnimationFrame(() => {
+      const inputs = document.querySelectorAll('#wlList input.wl-name')
+      inputs[inputs.length - 1]?.focus()
+    })
+  })
+}
+
 function render() {
+  const waitlistMode = app.tab === 'waitlist'
+  document.querySelector('.sidebar')?.classList.toggle('hidden', waitlistMode)
+  $('#detail')?.classList.toggle('hidden', waitlistMode)
+  $('#waitlistView')?.classList.toggle('hidden', !waitlistMode)
+  for (const id of ['addBtn', 'pasteBtn', 'uploadBtn']) {
+    $('#' + id)?.classList.toggle('hidden', waitlistMode)
+  }
   renderTabs()
   renderStats()
-  renderList()
-  renderDetail()
-  const uploadBtn = $('#uploadBtn')
-  if (uploadBtn) {
-    uploadBtn.title = app.r2Configured ? '' : 'Faltan credenciales de R2 en .env'
+  if (waitlistMode) {
+    renderWaitlist()
+  } else {
+    renderList()
+    renderDetail()
+    const uploadBtn = $('#uploadBtn')
+    if (uploadBtn) {
+      uploadBtn.title = app.r2Configured ? '' : 'Faltan credenciales de R2 en .env'
+    }
   }
   updatePublishButton()
 }
@@ -519,15 +761,17 @@ function selectFile(fileName) {
 }
 
 function selectTab(tab) {
-  app.tab = tab === 'fanart' ? 'fanart' : 'gallery'
+  app.tab = WAITLIST_TABS.includes(tab) ? tab : 'gallery'
   try {
     localStorage.setItem('tagger-tab', app.tab)
   } catch {
     // Ignore unavailable storage.
   }
-  const files = tabFiles(app.tab)
-  if (!files.some((file) => file.file === app.selected)) {
-    app.selected = files[0]?.file ?? null
+  if (app.tab !== 'waitlist') {
+    const files = tabFiles(app.tab)
+    if (!files.some((file) => file.file === app.selected)) {
+      app.selected = files[0]?.file ?? null
+    }
   }
   render()
 }
@@ -540,6 +784,7 @@ function isImageFile(file) {
 }
 
 async function importFiles(fileList, { kind = app.tab, fromClipboard = false } = {}) {
+  if (kind !== 'gallery' && kind !== 'fanart') return
   const images = Array.from(fileList).filter(isImageFile)
   if (images.length === 0) {
     showError('No hay imágenes compatibles. Usá PNG, JPG, WebP, AVIF o TIFF.')
@@ -648,6 +893,8 @@ async function uploadToR2() {
 
 async function publishChanges() {
   if (app.publishing) return
+  await flushWaitlistSave()
+  await refreshGitStatus()
   if (!app.git?.hasChanges) {
     showBanner('No hay cambios para publicar.', 'info', 3000)
     return
@@ -716,6 +963,7 @@ function setupDragAndDrop() {
     event.preventDefault()
     depth = 0
     overlay.classList.remove('visible')
+    if (app.tab === 'waitlist') return
     importFiles(event.dataTransfer.files, { kind: app.tab })
   })
 }
@@ -746,6 +994,7 @@ async function pasteFromClipboard() {
 
 function setupPaste() {
   document.addEventListener('paste', (event) => {
+    if (app.tab === 'waitlist') return
     const data = event.clipboardData
     if (!data) return
     const items = Array.from(data.items || [])
@@ -812,6 +1061,7 @@ function init() {
 
   window.addEventListener('beforeunload', () => {
     for (const timer of saveTimers.values()) clearTimeout(timer)
+    if (waitlistSaveTimer) clearTimeout(waitlistSaveTimer)
   })
 
   loadState().catch((err) => {

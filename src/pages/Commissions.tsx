@@ -5,7 +5,7 @@ import ToSModal from '../components/ToSModal'
 import CommissionCard from '../components/CommissionCard'
 import Button from '../components/ui/Button'
 import QueryError from '../components/ui/QueryError'
-import { fetchPrices, fetchCommissionExtras } from '../api/queries'
+import { fetchPrices, fetchCommissionExtras, fetchWaitlist } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
 import { LINKS } from '../constants/links'
 import aniElfa from '../assets/Ani-Elfa.webp'
@@ -35,6 +35,11 @@ export default function Commissions() {
 
   const { data: prices, loading, error, retry } = useQuery(fetchPrices, [])
   const { data: extras, error: extrasError, retry: retryExtras } = useQuery(fetchCommissionExtras, [])
+  const { data: waitlist } = useQuery(fetchWaitlist, [])
+  const commissionStatus = waitlist?.status ?? 'open'
+  const isClosed = commissionStatus === 'closed'
+  const isWaitlist = commissionStatus === 'waitlist'
+  const requestLabel = isClosed ? 'COMMISSIONS CLOSED' : isWaitlist ? 'JOIN WAITLIST' : 'MAKE YOUR REQUEST'
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-8">
@@ -70,10 +75,10 @@ export default function Commissions() {
           href={LINKS.requestForm}
           target="_blank"
           rel="noopener noreferrer"
-          disabled={!accepted}
+          disabled={!accepted || isClosed}
           className="w-full h-12 px-6 text-sm md:text-base disabled:opacity-60"
         >
-          MAKE YOUR REQUEST
+          {requestLabel}
         </Button>
         <Button
           variant="secondary"

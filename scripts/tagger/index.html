@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Etiquetador de obras — devaDOTpng</title>
+    <title>Panel de Deva.png</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
@@ -17,9 +17,9 @@
 
     <header class="topbar">
       <div class="brand">
-        <h1>Etiquetador de obras</h1>
+        <h1>Panel de Deva.png</h1>
         <p class="subtitle">
-          Archivos en <code>artworks-src/</code> · <span id="stats">Cargando…</span>
+          Gestión de artworks y comisiones · <span id="stats">Cargando…</span>
         </p>
       </div>
       <div class="topbar-actions">
@@ -37,15 +37,19 @@
       </div>
     </header>
 
+    <div class="section-tabs">
+      <div class="tabs" role="tablist" aria-label="Secciones">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="gallery" id="tabGallery">Galería</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="fanart" id="tabFanart">Fanarts</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="waitlist" id="tabWaitlist">Waitlist</button>
+      </div>
+    </div>
+
     <div id="banner" class="banner hidden" role="status"></div>
 
     <main class="layout">
       <aside class="sidebar">
         <div class="sidebar-tools">
-          <div class="tabs" role="tablist" aria-label="Sección">
-            <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="gallery" id="tabGallery">Galería</button>
-            <button type="button" class="tab" role="tab" aria-selected="false" data-tab="fanart" id="tabFanart">Fanarts</button>
-          </div>
           <input
             id="searchInput"
             class="input"
@@ -62,6 +66,7 @@
       </aside>
 
       <section id="detail" class="detail"></section>
+      <section id="waitlistView" class="waitlist-view hidden"></section>
     </main>
 
     <section id="logPanel" class="log-panel hidden" aria-live="polite">

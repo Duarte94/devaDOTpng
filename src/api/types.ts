@@ -42,6 +42,19 @@ export interface PatreonTier {
 
 export type CommissionStatus = 'open' | 'closed' | 'waitlist'
 
+export type CommissionEntryStatus =
+  | 'waiting'
+  | 'accepted'
+  | 'ongoing'
+  | 'finished'
+  | 'refunded'
+  | 'cancelled'
+
+export interface WaitlistEntry {
+  name: string
+  status: CommissionEntryStatus
+}
+
 export interface TagDef {
   id: string
   label: string
@@ -51,7 +64,7 @@ export interface WaitlistResponse {
   status: CommissionStatus
   slots: number
   total: number
-  entries: string[]
+  entries: WaitlistEntry[]
 }
 
 export interface Paginated<T> {

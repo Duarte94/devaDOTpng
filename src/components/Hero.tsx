@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import Button from './ui/Button'
+import type { CommissionStatus } from '../api/types'
 import heroInvite from '../assets/hero-invite.png'
 import hero512 from '../assets/hero-512.png'
 import hero768 from '../assets/hero-768.png'
@@ -10,7 +11,14 @@ import hero768Webp from '../assets/hero-768.webp'
 import hero1024Webp from '../assets/hero-1024.webp'
 import hero1920Webp from '../assets/hero-1920.webp'
 
-export default function Hero() {
+interface Props {
+  commissionStatus?: CommissionStatus
+}
+
+export default function Hero({ commissionStatus }: Props) {
+  const closed = commissionStatus === 'closed'
+  const waitlist = commissionStatus === 'waitlist'
+  const ctaLabel = closed ? 'Commissions closed' : waitlist ? 'Join waitlist' : 'Request now'
   return (
     <div className="relative w-full h-[600px] md:h-[824px] overflow-hidden">
       <picture className="absolute inset-0 w-full h-full">
@@ -38,8 +46,13 @@ export default function Hero() {
             alt="Let's create together!"
             className="w-full max-w-[224px] md:max-w-[288px] mb-6"
           />
-          <Button to="/commissions" variant="primary" className="w-full h-14 text-xl">
-            Request now
+          <Button
+            to="/commissions"
+            variant="primary"
+            disabled={closed}
+            className="w-full h-14 text-xl disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {ctaLabel}
           </Button>
         </motion.div>
       </div>
