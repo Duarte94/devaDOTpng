@@ -3,10 +3,25 @@
   "slots": 5,
   "total": 5,
   "entries": [
-    { "name": "Anon1", "status": "waiting" },
-    { "name": "Anon2", "status": "waiting" },
-    { "name": "Anon3", "status": "waiting" },
-    { "name": "Anon4", "status": "waiting" },
-    { "name": "Anon5", "status": "waiting" }
+    {
+      "name": "NonaSuomi",
+      "status": "ongoing"
+    },
+    {
+      "name": "",
+      "status": "waiting"
+    },
+    {
+      "name": "",
+      "status": "waiting"
+    },
+    {
+      "name": "",
+      "status": "waiting"
+    },
+    {
+      "name": "",
+      "status": "waiting"
+    }
   ]
 }
