@@ -80,6 +80,28 @@ function isDateString(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 }
 
+function normalizeKind(value) {
+  return value === 'fanart' ? 'fanart' : 'gallery'
+}
+
+function normalizeSourceUrl(raw) {
+  const trimmed = String(raw ?? '').trim()
+  if (!trimmed) return ''
+  if (trimmed.length > 1000) throw new HttpError(400, 'El link de la publicación es demasiado largo.')
+  let candidate = trimmed
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) candidate = `https://${candidate}`
+  let url
+  try {
+    url = new URL(candidate)
+  } catch {
+    throw new HttpError(400, 'El link de la publicación no es una URL válida.')
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new HttpError(400, 'El link debe empezar con http:// o https://.')
+  }
+  return url.toString()
+}
+
 function loadManifestMap() {
   const raw = readJson(MANIFEST_PATH, [])
   const map = new Map()
@@ -138,11 +160,19 @@ function getState() {
   const files = listArtworkFiles().map((file) => {
     const entry = manifest.get(file) || {}
     const fileDate = formatDateLocal(statSync(join(SRC_DIR, file)).mtime)
+    const kind =
+      entry.kind === 'gallery'
+        ? 'gallery'
+        : entry.kind === 'fanart' || entry.username
+          ? 'fanart'
+          : 'gallery'
     return {
       file,
+      kind,
       title: typeof entry.title === 'string' && entry.title ? entry.title : defaultTitle(file),
       tags: Array.isArray(entry.tags) ? entry.tags.filter((tag) => typeof tag === 'string') : [],
       username: typeof entry.username === 'string' ? entry.username : '',
+      sourceUrl: typeof entry.sourceUrl === 'string' ? entry.sourceUrl : '',
       date: isDateString(entry.date) ? entry.date : fileDate,
     }
   })
@@ -163,7 +193,9 @@ function saveArtwork(body) {
     throw new HttpError(404, 'La obra ya no existe en artworks-src/.')
   }
   const title = String(body?.title ?? '').trim()
-  const username = String(body?.username ?? '').trim()
+  const kind = normalizeKind(body?.kind)
+  const username = kind === 'fanart' ? String(body?.username ?? '').trim() : ''
+  const sourceUrl = kind === 'fanart' ? normalizeSourceUrl(body?.sourceUrl ?? '') : ''
   const tags = Array.from(
     new Set(
       (Array.isArray(body?.tags) ? body.tags : [])
@@ -181,9 +213,11 @@ function saveArtwork(body) {
       ? existing.date
       : fileDate
   const entry = { file }
+  if (kind === 'fanart') entry.kind = 'fanart'
   if (title && title !== defaultTitle(file)) entry.title = title
   if (tags.length) entry.tags = tags
   if (username) entry.username = username
+  if (sourceUrl) entry.sourceUrl = sourceUrl
   entry.date = date
 
   if (Object.keys(entry).length === 1) manifest.delete(file)
@@ -237,7 +271,7 @@ async function previewBuffer(fullPath, width) {
   return buffer
 }
 
-function importFile(name, buffer, lastModified) {
+function importFile(name, buffer, lastModified, kind = 'gallery') {
   mkdirSync(SRC_DIR, { recursive: true })
   const unsafeChars = '<>:"|?*'
   let safeName = basename(String(name ?? '').replace(/\\/g, '/'))
@@ -268,6 +302,15 @@ function importFile(name, buffer, lastModified) {
     } catch {
       // Keeping the current mtime is fine; the date can still be edited in the GUI.
     }
+  }
+  if (kind === 'fanart') {
+    const manifest = loadManifestMap()
+    manifest.set(candidate, {
+      file: candidate,
+      kind: 'fanart',
+      date: formatDateLocal(statSync(target).mtime),
+    })
+    writeManifestMap(manifest)
   }
   return candidate
 }
@@ -464,9 +507,10 @@ async function handle(req, res) {
     if (pathname === '/api/import') {
       const name = url.searchParams.get('name') || 'artwork'
       const lastModified = Number(url.searchParams.get('mtime'))
+      const kind = normalizeKind(url.searchParams.get('kind'))
       const buffer = await readBody(req, 200 * 1024 * 1024)
-      const file = importFile(name, buffer, lastModified)
-      sendJson(res, 200, { ok: true, file })
+      const file = importFile(name, buffer, lastModified, kind)
+      sendJson(res, 200, { ok: true, file, kind })
       return
     }
     if (pathname === '/api/upload') {

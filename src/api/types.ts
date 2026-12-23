@@ -1,10 +1,17 @@
+export type ArtworkKind = 'gallery' | 'fanart'
+
 export interface ArtworkItem {
   id: string
   title: string
   image: string
   thumb?: string
   tags?: string[]
+  /** Present on fanarts; the artist's display/handle. */
   username?: string
+  /** Original post URL shown as the author link for fanarts. */
+  sourceUrl?: string
+  /** Optional explicit category; legacy entries with a username count as fanarts. */
+  kind?: ArtworkKind
   /** Publication sort date (YYYY-MM-DD); newer artworks are shown first. */
   date?: string
   width?: number

@@ -132,16 +132,18 @@ function watermarkSvg(width, height) {
   return Buffer.from(svg)
 }
 
-async function makeWatermarkedVariant(srcBuffer, maxWidth, quality) {
+async function makeVariant(srcBuffer, maxWidth, quality, withWatermark) {
   const resized = await sharp(srcBuffer)
     .resize(maxWidth, null, { fit: 'inside', withoutEnlargement: true })
     .png()
     .toBuffer({ resolveWithObject: true })
-  const overlay = watermarkSvg(resized.info.width, resized.info.height)
-  return sharp(resized.data)
-    .composite([{ input: overlay, blend: 'over' }])
-    .webp({ quality })
-    .toBuffer()
+  let pipeline = sharp(resized.data)
+  if (withWatermark) {
+    pipeline = pipeline.composite([
+      { input: watermarkSvg(resized.info.width, resized.info.height), blend: 'over' },
+    ])
+  }
+  return pipeline.webp({ quality }).toBuffer()
 }
 
 async function uploadBuffer(key, buffer, contentType) {
@@ -179,6 +181,11 @@ for (const filePath of sourceFiles) {
   const title = meta.title || parse(relPath).name
   const tags = meta.tags || []
   const username = meta.username || undefined
+  const isFanart = meta.kind === 'fanart' || Boolean(username)
+  const kind = isFanart ? 'fanart' : undefined
+  const sourceUrl = isFanart && typeof meta.sourceUrl === 'string' && /^https?:\/\//i.test(meta.sourceUrl.trim())
+    ? meta.sourceUrl.trim()
+    : undefined
   const date = typeof meta.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meta.date)
     ? meta.date
     : formatDateLocal(statSync(filePath).mtime)
@@ -195,7 +202,7 @@ for (const filePath of sourceFiles) {
     if (thumbExists && fullExists) {
       console.log(`  SKIP  ${relPath} — both variants already on R2`)
       skipped++
-      outputEntries.push({ id, title, image: fullUrl, thumb: thumbUrl, tags: tags.length ? tags : undefined, username, date, width: undefined, height: undefined })
+      outputEntries.push({ id, title, image: fullUrl, thumb: thumbUrl, tags: tags.length ? tags : undefined, username, sourceUrl, kind, date, width: undefined, height: undefined })
       continue
     }
   } catch {
@@ -208,8 +215,8 @@ for (const filePath of sourceFiles) {
   const height = srcMeta.height ?? undefined
 
   const [thumbBuffer, fullBuffer] = await Promise.all([
-    makeWatermarkedVariant(srcBuffer, THUMB_WIDTH, 80),
-    makeWatermarkedVariant(srcBuffer, FULL_WIDTH, 90),
+    makeVariant(srcBuffer, THUMB_WIDTH, 80, !isFanart),
+    makeVariant(srcBuffer, FULL_WIDTH, 90, !isFanart),
   ])
 
   console.log(`  ${relPath} → generating variants (${width}x${height})`)
@@ -224,6 +231,8 @@ for (const filePath of sourceFiles) {
     thumb: thumbUrl,
     tags: tags.length ? tags : undefined,
     username,
+    sourceUrl,
+    kind,
     date,
     width,
     height,

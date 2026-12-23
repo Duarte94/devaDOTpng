@@ -30,6 +30,7 @@
           multiple
           hidden
         />
+        <button type="button" class="btn" id="pasteBtn" title="Pegá una imagen copiada del portapapeles (Ctrl+V)">Pegar imagen</button>
         <button type="button" class="btn" id="addBtn">+ Agregar archivos</button>
         <button type="button" class="btn primary" id="uploadBtn">Subir a R2</button>
         <button type="button" class="btn publish" id="publishBtn" disabled>Publicar cambios</button>
@@ -41,6 +42,10 @@
     <main class="layout">
       <aside class="sidebar">
         <div class="sidebar-tools">
+          <div class="tabs" role="tablist" aria-label="Sección">
+            <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="gallery" id="tabGallery">Galería</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-tab="fanart" id="tabFanart">Fanarts</button>
+          </div>
           <input
             id="searchInput"
             class="input"

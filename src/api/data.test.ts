@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { getAvailableTags, isPublicArtwork, sortArtworksNewestFirst } from './data'
+import {
+  getAvailableTags,
+  isFanartArtwork,
+  isPublicArtwork,
+  sortArtworksNewestFirst,
+} from './data'
 import type { ArtworkItem } from './types'
 
-const item = (id: string, tags?: string[], date?: string): ArtworkItem => ({
+const item = (
+  id: string,
+  tags?: string[],
+  date?: string,
+  extra: Partial<ArtworkItem> = {},
+): ArtworkItem => ({
   id,
   title: id,
   image: id,
   tags,
   date,
+  ...extra,
 })
 
 describe('public artwork filtering', () => {
@@ -33,5 +44,12 @@ describe('public artwork filtering', () => {
       item('middle', ['oc'], '2025-02-13'),
     ])
     expect(sorted.map((art) => art.id)).toEqual(['new', 'middle', 'old', 'undated'])
+  })
+
+  it('routes explicit fanarts and legacy usernames to Fanarts', () => {
+    expect(isFanartArtwork(item('gallery'))).toBe(false)
+    expect(isFanartArtwork(item('explicit', undefined, undefined, { kind: 'fanart' }))).toBe(true)
+    expect(isFanartArtwork(item('legacy', undefined, undefined, { username: '@artist' }))).toBe(true)
+    expect(isFanartArtwork(item('gallery-with-kind', undefined, undefined, { kind: 'gallery', username: '@ignored' }))).toBe(false)
   })
 })

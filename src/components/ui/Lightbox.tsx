@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useFocusTrap } from '../../hooks/useFocusTrap'
 import type { ArtworkItem } from '../../api/types'
+import { safeHttpUrl } from '../../lib/url'
 
 interface Props {
   items: ArtworkItem[]
@@ -14,6 +15,7 @@ export default function Lightbox({ items, index, onClose, onIndexChange }: Props
   const closeRef = useRef<HTMLButtonElement>(null)
   const current = index !== null ? items[index] ?? null : null
   const open = !!current
+  const sourceUrl = safeHttpUrl(current?.sourceUrl)
   const { containerRef, handleKeyDown } = useFocusTrap<HTMLDivElement>(open)
 
   const hasMultiple = items.length > 1
@@ -109,7 +111,20 @@ export default function Lightbox({ items, index, onClose, onIndexChange }: Props
             <div className="text-center">
               <p className="text-white font-semibold text-sm md:text-base">{current.title}</p>
               {current.username && (
-                <p className="text-cyan text-xs md:text-sm mt-1">{current.username}</p>
+                sourceUrl ? (
+                  <a
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1.5 text-cyan text-xs md:text-sm hover:underline focus-visible:outline-2 focus-visible:outline-cyan focus-visible:outline-offset-2 rounded"
+                    title="Ver publicación original"
+                  >
+                    <span>{current.username}</span>
+                    <i className="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <p className="text-cyan text-xs md:text-sm mt-1">{current.username}</p>
+                )
               )}
             </div>
           </div>

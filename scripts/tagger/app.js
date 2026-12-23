@@ -2,11 +2,19 @@ const app = {
   files: [],
   tags: [],
   selected: null,
+  tab: 'gallery',
   filter: 'all',
   search: '',
   r2Configured: false,
   git: { hasChanges: false, files: [], branch: null },
   publishing: false,
+}
+
+try {
+  const savedTab = localStorage.getItem('tagger-tab')
+  if (savedTab === 'fanart' || savedTab === 'gallery') app.tab = savedTab
+} catch {
+  // Ignore unavailable storage and default to Galería.
 }
 
 const saveTimers = new Map()
@@ -53,6 +61,43 @@ function selectedFile() {
   return app.files.find((file) => file.file === app.selected) || null
 }
 
+function fileKind(file) {
+  return file.kind === 'fanart' ? 'fanart' : 'gallery'
+}
+
+function tabFiles(tab = app.tab) {
+  return [...app.files]
+    .filter((file) => fileKind(file) === tab)
+    .sort(
+      (a, b) =>
+        String(b.date || '').localeCompare(String(a.date || '')) ||
+        displayTitle(a).localeCompare(displayTitle(b)) ||
+        a.file.localeCompare(b.file),
+    )
+}
+
+function normalizeSourceUrl(value) {
+  const trimmed = String(value ?? '').trim()
+  if (!trimmed) return ''
+  let candidate = trimmed
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) candidate = `https://${candidate}`
+  try {
+    const url = new URL(candidate)
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.toString()
+  } catch {
+    // Let the server report invalid URLs.
+  }
+  return trimmed
+}
+
+function extensionForMime(type) {
+  if (/jpe?g/i.test(type)) return '.jpg'
+  if (/webp/i.test(type)) return '.webp'
+  if (/avif/i.test(type)) return '.avif'
+  if (/tiff?/i.test(type)) return '.tiff'
+  return '.png'
+}
+
 function previewUrl(file, width) {
   return `/api/preview?file=${encodeURIComponent(file)}&w=${width}`
 }
@@ -93,8 +138,9 @@ async function loadState({ keepSelection = true } = {}) {
   app.files = data.files
   app.tags = data.tags
   app.r2Configured = data.r2Configured
-  if (!keepSelection || !app.files.some((file) => file.file === app.selected)) {
-    app.selected = app.files[0]?.file ?? null
+  const filesInTab = tabFiles(app.tab)
+  if (!keepSelection || !filesInTab.some((file) => file.file === app.selected)) {
+    app.selected = filesInTab[0]?.file ?? null
   }
   render()
   if (!app.r2Configured) {
@@ -137,9 +183,11 @@ async function saveArtwork(fileName, showStatus = true) {
   if (!file) return Promise.resolve()
   const payload = JSON.stringify({
     file: file.file,
+    kind: file.kind === 'fanart' ? 'fanart' : 'gallery',
     title: file.title,
     tags: [...file.tags],
     username: file.username,
+    sourceUrl: file.sourceUrl,
     date: file.date,
   })
   const previous = saveChains.get(fileName) || Promise.resolve()
@@ -189,29 +237,42 @@ function renderStats() {
   $('#stats').textContent = `${total} ${label} · ${untagged} sin tags`
 }
 
+function renderTabs() {
+  const counts = { gallery: 0, fanart: 0 }
+  for (const file of app.files) counts[fileKind(file)]++
+  document.querySelectorAll('.tab').forEach((button) => {
+    const tab = button.dataset.tab
+    const active = tab === app.tab
+    const baseLabel = tab === 'fanart' ? 'Fanarts' : 'Galería'
+    button.textContent = `${baseLabel} (${counts[tab] ?? 0})`
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-selected', String(active))
+  })
+}
+
 function renderList() {
   const list = $('#artList')
   const query = app.search.trim().toLowerCase()
-  let files = [...app.files].sort(
-    (a, b) =>
-      String(b.date || '').localeCompare(String(a.date || '')) ||
-      displayTitle(a).localeCompare(displayTitle(b)) ||
-      a.file.localeCompare(b.file),
-  )
+  const filesInTab = tabFiles()
+  let files = filesInTab
   if (app.filter === 'untagged') files = files.filter((file) => file.tags.length === 0)
   if (query) {
     files = files.filter((file) => {
-      const haystack = `${file.file} ${displayTitle(file)} ${file.tags.map(tagLabel).join(' ')}`.toLowerCase()
+      const haystack = `${file.file} ${displayTitle(file)} ${file.username || ''} ${file.tags.map(tagLabel).join(' ')}`.toLowerCase()
       return haystack.includes(query)
     })
   }
 
   if (files.length === 0) {
-    list.innerHTML = `<p class="art-list-empty">${
-      app.files.length === 0
-        ? 'Todavía no hay obras. Agregá imágenes para empezar.'
-        : 'No hay obras que coincidan con la búsqueda.'
-    }</p>`
+    let emptyText = 'No hay obras que coincidan con la búsqueda.'
+    if (filesInTab.length === 0) {
+      emptyText = app.tab === 'fanart'
+        ? 'Todavía no hay fanarts. Copiá una imagen de la publicación y pegala con Ctrl+V.'
+        : 'Todavía no hay obras en Galería. Agregá imágenes para empezar.'
+    } else if (app.filter === 'untagged') {
+      emptyText = 'No hay obras sin tags.'
+    }
+    list.innerHTML = `<p class="art-list-empty">${emptyText}</p>`
     return
   }
 
@@ -240,21 +301,41 @@ function renderDetail() {
   const file = selectedFile()
 
   if (!file) {
-    detail.innerHTML = `
-      <div class="empty-state">
-        <h2>Arrastrá tus imágenes acá</h2>
-        <p>
-          Soltá los archivos en cualquier parte de esta ventana o hacé clic en
-          <strong>+ Agregar archivos</strong>. Se copian a <code>artworks-src/</code> y
-          quedan listos para etiquetar.
-        </p>
-        <p>Formatos: PNG, JPG, WebP, AVIF y TIFF.</p>
-        <button type="button" class="btn primary" id="emptyAddBtn">+ Agregar archivos</button>
-      </div>
-    `
+    detail.innerHTML = app.tab === 'fanart'
+      ? `
+        <div class="empty-state">
+          <h2>Pegá el fanart acá</h2>
+          <p>
+            En la publicación hacé <strong>clic derecho → Copiar imagen</strong>, volvé a esta ventana
+            y pegala con <strong>Ctrl+V</strong> (o tocá <strong>Pegar imagen</strong>).
+          </p>
+          <p>
+            Después completá el <strong>autor/a</strong> y el <strong>link de la publicación original</strong>:
+            en el sitio el nombre del autor va a linkear a ese post.
+          </p>
+          <p>Los fanarts se suben a R2 <strong>sin marca de agua</strong>. Formatos: PNG, JPG, WebP, AVIF y TIFF.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn primary" id="emptyPasteBtn">Pegar imagen</button>
+            <button type="button" class="btn" id="emptyAddBtn">+ Agregar archivos</button>
+          </div>
+        </div>
+      `
+      : `
+        <div class="empty-state">
+          <h2>Arrastrá tus imágenes acá</h2>
+          <p>
+            Soltá los archivos en cualquier parte de esta ventana o hacé clic en
+            <strong>+ Agregar archivos</strong>. Se copian a <code>artworks-src/</code> y
+            quedan listos para etiquetar.
+          </p>
+          <p>Formatos: PNG, JPG, WebP, AVIF y TIFF.</p>
+          <button type="button" class="btn primary" id="emptyAddBtn">+ Agregar archivos</button>
+        </div>
+      `
     return
   }
 
+  const isFanart = fileKind(file) === 'fanart'
   const chips = app.tags
     .map((tag) => {
       const on = file.tags.includes(tag.id) ? ' on' : ''
@@ -267,7 +348,7 @@ function renderDetail() {
     <div class="detail-head">
       <div>
         <h2>${esc(displayTitle(file))}</h2>
-        <p class="file-path">artworks-src/${esc(file.file)}</p>
+        <p class="file-path">artworks-src/${esc(file.file)}${isFanart ? ' · Fanart' : ''}</p>
       </div>
       <span id="saveStatus" class="save-status"></span>
     </div>
@@ -285,7 +366,28 @@ function renderDetail() {
           <span>Fecha <em>(ordena la galería: más nueva primero)</em></span>
           <input id="dateInput" class="input" type="date" value="${esc(file.date || '')}" />
         </label>
-        <p class="hint">Las versiones que se suben a R2 llevan la marca de agua <strong>DEVAMON</strong> horneada en el WebP (los originales quedan intactos).</p>
+        <p class="hint">${
+          isFanart
+            ? 'Los fanarts se suben a R2 <strong>sin marca de agua</strong>. El crédito y el link se muestran en la sección Fanarts.'
+            : 'Las versiones que se suben a R2 llevan la marca de agua <strong>DEVAMON</strong> horneada en el WebP (los originales quedan intactos).'
+        }</p>
+
+        ${
+          isFanart
+            ? `
+        <label class="field">
+          <span>Autor/a</span>
+          <input id="usernameInput" class="input" type="text" value="${esc(file.username)}" placeholder="@usuario" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span>Link de la publicación original <em>(opcional)</em></span>
+          <input id="sourceUrlInput" class="input" type="url" value="${esc(file.sourceUrl)}" placeholder="https://..." autocomplete="off" />
+        </label>
+        <p class="hint">En Fanarts, el nombre del autor va a linkear a esta publicación. Si lo dejás vacío, se muestra solo el nombre.</p>
+        `
+            : ''
+        }
 
         <div class="field">
           <span>Tags</span>
@@ -297,12 +399,6 @@ function renderDetail() {
           </div>
           <p class="hint">El tag nuevo queda guardado para las próximas obras y aparece solo como filtro en la galería.</p>
         </div>
-
-        <label class="field">
-          <span>Autor/a del fanart <em>(opcional)</em></span>
-          <input id="usernameInput" class="input" type="text" value="${esc(file.username)}" placeholder="Ej: @artista — vacío = Galería" autocomplete="off" />
-        </label>
-        <p class="hint">Si completás el autor, la obra va a <strong>Fanarts</strong>. Si lo dejás vacío, va a <strong>Galería</strong>.</p>
       </div>
     </div>
   `
@@ -314,6 +410,7 @@ function bindDetailEvents(file) {
   const titleInput = $('#titleInput')
   const dateInput = $('#dateInput')
   const usernameInput = $('#usernameInput')
+  const sourceUrlInput = $('#sourceUrlInput')
   const tagChips = $('#tagChips')
   const newTagInput = $('#newTagInput')
   const addTagBtn = $('#addTagBtn')
@@ -338,6 +435,15 @@ function bindDetailEvents(file) {
   })
   usernameInput?.addEventListener('blur', () => {
     renderList()
+  })
+
+  sourceUrlInput?.addEventListener('input', () => {
+    file.sourceUrl = sourceUrlInput.value
+  })
+  sourceUrlInput?.addEventListener('change', () => {
+    file.sourceUrl = normalizeSourceUrl(sourceUrlInput.value)
+    sourceUrlInput.value = file.sourceUrl
+    queueSave(file.file, 0)
   })
 
   tagChips?.addEventListener('click', (event) => {
@@ -394,6 +500,7 @@ async function toggleTag(file, tagId) {
 }
 
 function render() {
+  renderTabs()
   renderStats()
   renderList()
   renderDetail()
@@ -411,23 +518,51 @@ function selectFile(fileName) {
   renderDetail()
 }
 
-async function importFiles(fileList) {
-  const images = Array.from(fileList).filter((file) => /\.(png|jpe?g|webp|avif|tiff)$/i.test(file.name))
+function selectTab(tab) {
+  app.tab = tab === 'fanart' ? 'fanart' : 'gallery'
+  try {
+    localStorage.setItem('tagger-tab', app.tab)
+  } catch {
+    // Ignore unavailable storage.
+  }
+  const files = tabFiles(app.tab)
+  if (!files.some((file) => file.file === app.selected)) {
+    app.selected = files[0]?.file ?? null
+  }
+  render()
+}
+
+function isImageFile(file) {
+  return (
+    /\.(png|jpe?g|webp|avif|tiff)$/i.test(file.name || '') ||
+    /^image\/(png|jpe?g|webp|avif|tiff)/i.test(file.type || '')
+  )
+}
+
+async function importFiles(fileList, { kind = app.tab, fromClipboard = false } = {}) {
+  const images = Array.from(fileList).filter(isImageFile)
   if (images.length === 0) {
     showError('No hay imágenes compatibles. Usá PNG, JPG, WebP, AVIF o TIFF.')
     return
   }
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)
   let imported = 0
   let lastFile = null
   try {
-    for (const file of images) {
-      showBanner(`Importando ${file.name}… (${imported + 1}/${images.length})`, 'info', 0)
+    for (const [index, file] of images.entries()) {
+      const name = fromClipboard
+        ? `clipboard-${stamp}${images.length > 1 ? `-${index + 1}` : ''}${extensionForMime(file.type)}`
+        : file.name
+      showBanner(`Importando ${name}… (${index + 1}/${images.length})`, 'info', 0)
       const buffer = await file.arrayBuffer()
-      const res = await api(`/api/import?name=${encodeURIComponent(file.name)}&mtime=${file.lastModified || 0}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: buffer,
-      })
+      const res = await api(
+        `/api/import?name=${encodeURIComponent(name)}&mtime=${file.lastModified || 0}&kind=${encodeURIComponent(kind)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: buffer,
+        },
+      )
       lastFile = res.file
       imported++
     }
@@ -436,7 +571,17 @@ async function importFiles(fileList) {
       app.selected = lastFile
       render()
     }
-    showBanner(`Se importaron ${imported} imagen(es) a artworks-src/.`, 'success', 4500)
+    if (kind === 'fanart') {
+      showBanner(
+        imported === 1
+          ? 'Fanart pegado ✓ Completá autor/a y link de la publicación original.'
+          : `Se importaron ${imported} fanarts ✓ Completá autor/a y link de cada uno.`,
+        'success',
+        6000,
+      )
+    } else {
+      showBanner(`Se importaron ${imported} imagen(es) a artworks-src/.`, 'success', 4500)
+    }
   } catch (err) {
     showError(`No se pudo importar: ${err.message}`)
     await loadState({ keepSelection: true }).catch(() => {})
@@ -571,19 +716,66 @@ function setupDragAndDrop() {
     event.preventDefault()
     depth = 0
     overlay.classList.remove('visible')
-    importFiles(event.dataTransfer.files)
+    importFiles(event.dataTransfer.files, { kind: app.tab })
+  })
+}
+
+async function pasteFromClipboard() {
+  if (!navigator.clipboard?.read) {
+    showError('Tu navegador no permite leer el portapapeles; usá Ctrl+V en esta ventana.')
+    return
+  }
+  try {
+    const items = await navigator.clipboard.read()
+    const files = []
+    for (const item of items) {
+      const imageType = item.types.find((type) => type.startsWith('image/'))
+      if (!imageType) continue
+      const blob = await item.getType(imageType)
+      files.push(new File([blob], `pasted${extensionForMime(imageType)}`, { type: imageType, lastModified: Date.now() }))
+    }
+    if (files.length === 0) {
+      showError('El portapapeles no tiene una imagen. Copiá la imagen del post con clic derecho → Copiar imagen.')
+      return
+    }
+    await importFiles(files, { kind: app.tab, fromClipboard: true })
+  } catch {
+    showError('No se pudo leer el portapapeles. Permití el acceso o copiá la imagen y usá Ctrl+V.')
+  }
+}
+
+function setupPaste() {
+  document.addEventListener('paste', (event) => {
+    const data = event.clipboardData
+    if (!data) return
+    const items = Array.from(data.items || [])
+    const imageFiles = items
+      .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+      .map((item) => item.getAsFile())
+      .filter(Boolean)
+    if (imageFiles.length === 0) return
+    const target = event.target
+    const editable =
+      target instanceof HTMLElement &&
+      Boolean(target.closest('input, textarea, [contenteditable="true"]'))
+    const hasPlainText = items.some((item) => item.kind === 'string' && item.type === 'text/plain')
+    if (editable && hasPlainText) return
+    event.preventDefault()
+    importFiles(imageFiles, { kind: app.tab, fromClipboard: true })
   })
 }
 
 function init() {
   setupDragAndDrop()
+  setupPaste()
 
   const fileInput = $('#fileInput')
   $('#addBtn').addEventListener('click', () => fileInput.click())
   fileInput.addEventListener('change', () => {
-    if (fileInput.files?.length) importFiles(fileInput.files)
+    if (fileInput.files?.length) importFiles(fileInput.files, { kind: app.tab })
     fileInput.value = ''
   })
+  $('#pasteBtn').addEventListener('click', pasteFromClipboard)
 
   $('#uploadBtn').addEventListener('click', uploadToR2)
   $('#publishBtn').addEventListener('click', publishChanges)
@@ -611,6 +803,11 @@ function init() {
 
   $('#detail').addEventListener('click', (event) => {
     if (event.target.closest('#emptyAddBtn')) fileInput.click()
+    if (event.target.closest('#emptyPasteBtn')) pasteFromClipboard()
+  })
+
+  document.querySelectorAll('.tab').forEach((button) => {
+    button.addEventListener('click', () => selectTab(button.dataset.tab))
   })
 
   window.addEventListener('beforeunload', () => {

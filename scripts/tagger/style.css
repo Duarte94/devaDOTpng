@@ -199,6 +199,37 @@ input {
   flex-shrink: 0;
 }
 
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  background: rgba(82, 208, 208, 0.16);
+  color: var(--cyan);
+}
+
 .input {
   width: 100%;
   background: rgba(255, 255, 255, 0.05);
@@ -372,6 +403,17 @@ input {
 
 .empty-state .btn {
   margin-top: 12px;
+}
+
+.empty-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.empty-actions .btn {
+  margin-top: 4px;
 }
 
 .detail-head {

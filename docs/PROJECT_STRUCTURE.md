@@ -90,7 +90,7 @@ Defined in `src/App.tsx` (all wrapped in `<MotionConfig>` and a `bg-black` flex 
 ### `src/api/` layer
 
 - **`types.ts`** — Shared interfaces:
-  - `ArtworkItem` — `id`, `title`, `image` (required) + optional `thumb`, `tags`, `username`, `date` (`YYYY-MM-DD`), `width`, `height`. Public gallery/fanart lists are sorted newest first (`sortArtworksNewestFirst` in `data.ts`; undated items go last).
+  - `ArtworkItem` — `id`, `title`, `image` (required) + optional `thumb`, `tags`, `username`, `sourceUrl` (fanart credit link), `kind` (`gallery` | `fanart`; legacy `username` entries count as fanart), `date` (`YYYY-MM-DD`), `width`, `height`. Public gallery/fanart lists are sorted newest first (`sortArtworksNewestFirst` in `data.ts`; undated items go last); `isFanartArtwork` in `data.ts` routes between `/api/gallery` and `/api/fanarts`.
   - `PriceTier`, `PriceCategory` (`{title, prices: PriceTier[]}`), `PatreonTier` (`{name, description, price, highlighted}`), `CommissionStatus` (`open | closed | waitlist`), `WaitlistResponse` (`{status, slots, total, entries}`), and `Paginated<T>` (`{items, total, page, perPage}`).
 - **`client.ts`** — Single `axios` instance with `baseURL: import.meta.env.VITE_API_URL ?? '/api'`.
 - **`data/` + `data.ts`** — Single source of truth shared by the Worker and dev mocks: `prices.json`, `extras.json`, `patreon-tiers.json`, `waitlist.json` (status + entries editable per commit) and `artworks.generated.json`. `galleryArtworks` filters out items with `username`; `fanartArtworks` keeps them.
@@ -122,12 +122,12 @@ Generic `useQuery<T>(queryFn, deps)` returning `{ data, loading, error, retry }`
 - **`PatreonCard.tsx`** — Tier card; `highlighted` variant gets cyan border/glow + cyan text.
 
 **UI primitives (`src/components/ui/`):**
-- **`ArtworkGrid.tsx`** — `framer-motion` staggered grid (`grid-cols-2 md:3 lg:4`). Renders `art.thumb || art.image` for the tile, shows tag `Badge`s and (for fanarts) a `GlassCard` `username` overlay, opens a `Lightbox` on click/Enter/Space.
+- **`ArtworkGrid.tsx`** — tile = accessible `<button>` opening the lightbox + sibling author `<a>` for fanarts (links to `sourceUrl` when present, `target="_blank"`), tags/title overlay, `protected-art` right-click/drag protection. Renders `art.thumb || art.image`; opens a `Lightbox` on click/Enter/Space.
 - **`Badge.tsx`** — Pill tag; `variant` = `cyan` | `purple` | `white` | `red`.
 - **`Button.tsx`** — `variant` = `primary` | `secondary` | `ghost`; renders `<Link>` if `to`, `<a>` if `href` (supports `rel`, `target`), else `<button>`; supports `disabled`.
 - **`FilterBar.tsx`** — Toggle chips for the active tag set; labels via `tagLabels` import.
 - **`GlassCard.tsx`** — Thin wrapper applying the `.glass` class.
-- **`Lightbox.tsx`** — Focus-trapped full-screen image overlay with caption (title + username, no tags), prev/next navigation (buttons + ←/→ keys, wrapping), Escape to close and scroll lock on `#main-scroll`.
+- **`Lightbox.tsx`** — Focus-trapped full-screen image overlay with caption (title + author; author is a link to `sourceUrl` when present), prev/next navigation (buttons + ←/→ keys, wrapping), Escape to close and scroll lock on `#main-scroll`.
 - **`Pagination.tsx`** — First/Prev/`current/total`/Next/Last controls.
 - **`SectionTitle.tsx`** — Heading prefixed with cyan `// ` (renders `h1`/`h2`/`h3`).
 - **`QueryError.tsx`** — Shared error message with a "Try again" retry button, used by pages when `useQuery` fails.
@@ -146,7 +146,7 @@ Two distinct sources:
 ### Upload pipeline (`scripts/upload-artworks.mjs`)
 - Reads raw images recursively from `artworks-src/` (gitignored; supported: png/jpg/jpeg/webp/avif/tiff).
 - Optional `artworks-src/manifest.json` array maps `{file, title?, tags?, username?}`; `username` presence routes the item to **fanarts** vs **gallery**.
-- For each image, `sharp` produces **thumb** (512w, q80) and **full** (1600w, q90) WebP variants; both get the baked-in diagonal `DEVAMON` watermark (SVG pattern composite).
+- For each image, `sharp` produces **thumb** (512w, q80) and **full** (1600w, q90) WebP variants; Gallery artworks get the baked-in diagonal `DEVAMON` watermark (SVG pattern composite), Fanarts (`kind: "fanart"` or `username`) are encoded without watermark. Entries carry `kind`, `username` and `sourceUrl` for fanarts.
 - Uploads both to R2 under the versioned `v2/` prefix (`v2/thumb-<slug>.webp` / `v2/full-<slug>.webp`) with `Cache-Control: public, max-age=31536000, immutable`; idempotent (skips if both already exist via `HeadObjectCommand`). Bump `KEY_PREFIX` in `upload-artworks.mjs` to force reprocessing all images.
 - Writes `src/api/artworks.generated.json` consumed by `mockData.ts`.
 - **Current state:** the committed manifest is `[]` (no artworks uploaded yet) — Gallery/Fanarts show the inline sample seed under the `UnderConstruction` overlay until the script is run.
@@ -178,7 +178,7 @@ Two distinct sources:
 ### Tag catalog & tagging GUI
 
 - `src/api/data/tags.json` is the committed tag catalog (`{id,label}` ordered); `src/constants/tags.ts` derives `ALL_TAGS`/`tagLabels` from it. Custom tags added in the local GUI are appended there and become gallery filter chips automatically via `GET /api/tags` (tags present on public gallery artworks, catalog order).
-- `scripts/tag-artworks.mjs` + `scripts/tagger/` serve a local-only app (`tag-artworks.bat` / `pnpm tag-artworks`): scans `artworks-src/`, imports dropped files, generates cached previews with `sharp`, edits `artworks-src/manifest.json` + tags catalog, runs `scripts/upload-artworks.mjs` on demand, and exposes **Publicar cambios** (`GET /api/git-status`, `POST /api/publish`) which git-adds only `src/api/artworks.generated.json` + `src/api/data/tags.json`, commits and pushes to `main`.
+- `scripts/tag-artworks.mjs` + `scripts/tagger/` serve a local-only app (`tag-artworks.bat` / `pnpm tag-artworks`): **Galería/Fanarts** tabs, scans `artworks-src/`, imports dropped/pasted-from-clipboard files (`kind` preserved; fanart imports stamp `kind: "fanart"`), edits `artworks-src/manifest.json` (title, tags, `username`, `sourceUrl`, date), generates cached previews with `sharp`, runs `scripts/upload-artworks.mjs` on demand, and exposes **Publicar cambios** (`GET /api/git-status`, `POST /api/publish`) which git-adds only `src/api/artworks.generated.json` + `src/api/data/tags.json`, commits and pushes to `main`.
 - **Custom domain**: `devamon.com.ar` attached as a **Custom Domain** of the Worker (Cloudflare manages the proxied DNS record). `www.devamon.com.ar` uses a proxied placeholder record + a **Redirect Rule** (`http.host eq "www.devamon.com.ar"` → 301 `https://devamon.com.ar` + path). No `CNAME` file in the repo; `vite.config.ts` keeps `base: '/'`. `og:url`, `canonical`, `sitemap.xml` and `robots.txt` point to the apex.
 - **Legacy**: `.github/workflows/static.yml` (GitHub Pages deploy) was deleted and GitHub Pages is disabled in the repo settings.
 
