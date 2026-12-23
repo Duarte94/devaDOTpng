@@ -53,7 +53,7 @@ devaDOTpng/
     │   ├── queries.ts          # Typed fetchers (real /api in prod, mocked in dev)
     │   ├── worker.test.ts      # Worker endpoint unit tests
     │   └── artworks.generated.json   # R2 manifest (committed; currently [])
-    ├── assets/                 # Bundled site-chrome images (hero banners, logo, Ani-Elfa preview)
+    ├── assets/                 # Bundled site-chrome images (hero banners, promo banners, commission examples, logo)
     ├── components/             # Navbar, Footer, Hero, Background, ToSModal, CommissionCard, PatreonCard
     │   └── ui/                 # ArtworkGrid, Badge, Button, FilterBar, GlassCard, Lightbox, Pagination, QueryError, SectionTitle
     ├── constants/
@@ -139,17 +139,16 @@ Two distinct sources:
 1. **Bundled site-chrome assets** (`src/assets/`, committed to repo):
    - `hero-512/768/1024/1920.png` + `.webp`, `hero-invite.png` (used by `Hero`).
    - `commission-banner.png`, `patreon-banner.png` (used by `Home`).
-   - `Ani-Elfa.png` + `Ani-Elfa.webp` (used by `CommissionCard`).
+   - `commission-headshot.webp`, `commission-half-body.webp`, `commission-full-body.webp` (example images per category in `Commissions`).
    - `devasign.svg` (logo in `Navbar`/`Footer`).
 2. **R2-hosted artwork** (gallery + fanart only): high-res images live on Cloudflare R2, served via Cloudflare CDN at `https://cdn.devamon.com.ar`. Only the manifest is committed.
 
 ### Upload pipeline (`scripts/upload-artworks.mjs`)
 - Reads raw images recursively from `artworks-src/` (gitignored; supported: png/jpg/jpeg/webp/avif/tiff).
-- Optional `artworks-src/manifest.json` array maps `{file, title?, tags?, username?}`; `username` presence routes the item to **fanarts** vs **gallery**.
+- Optional `artworks-src/manifest.json` array maps `{file, kind?, title?, tags?, username?, sourceUrl?, date?}`; `kind: "fanart"` / `username` routes the item to **fanarts** vs **gallery**.
 - For each image, `sharp` produces **thumb** (512w, q80) and **full** (1600w, q90) WebP variants; Gallery artworks get the baked-in diagonal `DEVAMON` watermark (SVG pattern composite), Fanarts (`kind: "fanart"` or `username`) are encoded without watermark. Entries carry `kind`, `username` and `sourceUrl` for fanarts.
 - Uploads both to R2 under the versioned `v2/` prefix (`v2/thumb-<slug>.webp` / `v2/full-<slug>.webp`) with `Cache-Control: public, max-age=31536000, immutable`; idempotent (skips if both already exist via `HeadObjectCommand`). Bump `KEY_PREFIX` in `upload-artworks.mjs` to force reprocessing all images.
-- Writes `src/api/artworks.generated.json` consumed by `mockData.ts`.
-- **Current state:** the committed manifest is `[]` (no artworks uploaded yet) — Gallery/Fanarts show the inline sample seed under the `UnderConstruction` overlay until the script is run.
+- Writes `src/api/artworks.generated.json` (committed; currently 22 gallery artworks + any future fanarts).
 
 ### Manifest entry shape
 ```json
