@@ -46,7 +46,7 @@ export default function CommissionCard({ title, image, prices }: Props) {
               <div className="flex flex-col justify-center gap-3">
                 {prices.map((p) => (
                   <div key={p.label} className="flex items-center gap-3">
-                    <span className="text-white/60 text-sm font-medium w-16">{p.label}</span>
+                    <span className="text-white/60 text-sm font-medium w-28 whitespace-nowrap">{p.label}</span>
                     <span className="text-cyan font-bold text-lg">{p.value}</span>
                   </div>
                 ))}

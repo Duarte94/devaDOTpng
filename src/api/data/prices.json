@@ -4,7 +4,7 @@
     "prices": [
       { "label": "Sketch", "value": "$5" },
       { "label": "Flat", "value": "$10" },
-      { "label": "Full", "value": "$30" }
+      { "label": "Full render", "value": "$30" }
     ]
   },
   {
@@ -12,15 +12,15 @@
     "prices": [
       { "label": "Sketch", "value": "$8" },
       { "label": "Flat", "value": "$15" },
-      { "label": "Full", "value": "$40" }
+      { "label": "Full render", "value": "$40" }
     ]
   },
   {
-    "title": "Full render",
+    "title": "Full body",
     "prices": [
       { "label": "Sketch", "value": "$11" },
       { "label": "Flat", "value": "$24" },
-      { "label": "Full", "value": "$50" }
+      { "label": "Full render", "value": "$50" }
     ]
   }
 ]

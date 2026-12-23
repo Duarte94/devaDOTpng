@@ -8,7 +8,16 @@ import QueryError from '../components/ui/QueryError'
 import { fetchPrices, fetchCommissionExtras, fetchWaitlist } from '../api/queries'
 import { useQuery } from '../hooks/useQuery'
 import { LINKS } from '../constants/links'
-import aniElfa from '../assets/Ani-Elfa.webp'
+import { slugify } from '../lib/slug'
+import commissionHeadshot from '../assets/commission-headshot.webp'
+import commissionHalfBody from '../assets/commission-half-body.webp'
+import commissionFullBody from '../assets/commission-full-body.webp'
+
+const categoryImages: Record<string, string> = {
+  headshot: commissionHeadshot,
+  'half-body': commissionHalfBody,
+  'full-body': commissionFullBody,
+}
 
 const TOS_STORAGE_KEY = 'tos-accepted-v2026-12'
 
@@ -108,7 +117,12 @@ export default function Commissions() {
         ) : (
           <div className="space-y-3">
             {(prices ?? []).map((p) => (
-              <CommissionCard key={p.title} title={p.title} image={aniElfa} prices={p.prices} />
+              <CommissionCard
+                key={p.title}
+                title={p.title}
+                image={categoryImages[slugify(p.title)] ?? commissionHeadshot}
+                prices={p.prices}
+              />
             ))}
           </div>
         )}

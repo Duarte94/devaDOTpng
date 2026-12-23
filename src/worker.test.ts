@@ -5,12 +5,23 @@ const call = (path: string, init?: RequestInit, env = {}) =>
   worker.fetch(new Request(`https://test.devamon.com.ar${path}`, init), env)
 
 describe('worker API', () => {
-  it('serves commission prices as JSON', async () => {
+  it('serves commission prices as JSON with the updated labels', async () => {
     const res = await call('/api/commissions/prices')
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('application/json')
     const body = await res.json()
-    expect(body[0].title).toBe('Headshot')
+    expect(body.map((category: { title: string }) => category.title)).toEqual([
+      'Headshot',
+      'Half body',
+      'Full body',
+    ])
+    for (const category of body) {
+      expect(category.prices.map((tier: { label: string }) => tier.label)).toEqual([
+        'Sketch',
+        'Flat',
+        'Full render',
+      ])
+    }
   })
 
   it('serves waitlist data with a status', async () => {
