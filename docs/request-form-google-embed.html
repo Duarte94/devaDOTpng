@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Request a Commission — Google Forms Embed Preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=REM:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #050506;
+        --cyan: #52d0d0;
+        --purple: #7154d6;
+        --text: #ffffff;
+        --muted: rgba(255, 255, 255, 0.6);
+        --border: rgba(255, 255, 255, 0.1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        color-scheme: dark;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'REM', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        letter-spacing: 0.02em;
+        overflow-x: hidden;
+        position: relative;
+      }
+
+      .blob {
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(120px);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .blob-1 {
+        top: -28vh;
+        left: -18vw;
+        width: 52vw;
+        height: 52vw;
+        opacity: 0.32;
+        background: radial-gradient(circle, #52d0d0 0%, transparent 70%);
+      }
+
+      .blob-2 {
+        right: -20vw;
+        bottom: -30vh;
+        width: 55vw;
+        height: 55vw;
+        opacity: 0.32;
+        background: radial-gradient(circle, #7154d6 0%, transparent 70%);
+      }
+
+      .topbar,
+      main {
+        position: relative;
+        z-index: 1;
+      }
+
+      .topbar {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 22px 20px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand {
+        font-weight: 800;
+        font-size: 18px;
+        letter-spacing: 0.16em;
+      }
+
+      .brand span {
+        color: var(--cyan);
+      }
+
+      .preview-pill {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        border: 1px solid rgba(82, 208, 208, 0.35);
+        background: rgba(82, 208, 208, 0.09);
+        padding: 6px 11px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 36px 20px 90px;
+      }
+
+      .page-head {
+        margin-bottom: 24px;
+      }
+
+      .page-head h1 {
+        margin: 0;
+        font-size: clamp(26px, 4.2vw, 38px);
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: 0.02em;
+      }
+
+      .page-head h1 span {
+        color: var(--cyan);
+      }
+
+      .page-head p {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.65;
+        max-width: 620px;
+      }
+
+      .embed-card {
+        position: relative;
+        border-radius: 26px;
+        padding: 1px;
+        background: linear-gradient(135deg, rgba(82, 208, 208, 0.55), rgba(255, 255, 255, 0.08) 45%, rgba(113, 84, 214, 0.55));
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 60px rgba(82, 208, 208, 0.06);
+      }
+
+      .embed-inner {
+        border-radius: 25px;
+        background: rgba(10, 10, 12, 0.94);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .embed-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 2px 4px;
+        flex-wrap: wrap;
+      }
+
+      .embed-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.72);
+      }
+
+      .embed-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--cyan);
+        box-shadow: 0 0 10px rgba(82, 208, 208, 0.8);
+      }
+
+      .embed-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .ghost-btn {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.82);
+        border-radius: 9px;
+        padding: 7px 11px;
+        font: inherit;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+      }
+
+      .ghost-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.3);
+        color: #fff;
+      }
+
+      .ghost-btn.active {
+        border-color: var(--cyan);
+        color: var(--cyan);
+        background: rgba(82, 208, 208, 0.1);
+      }
+
+      .embed-frame {
+        position: relative;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #0c0c0f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        min-height: 600px;
+      }
+
+      .embed-loader {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: rgba(12, 12, 15, 0.96);
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        z-index: 2;
+        transition: opacity 0.25s;
+      }
+
+      .embed-loader.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .spinner {
+        width: 22px;
+        height: 22px;
+        border: 2px solid rgba(82, 208, 208, 0.25);
+        border-top-color: var(--cyan);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .embed-frame iframe {
+        display: block;
+        width: 100%;
+        height: 1040px;
+        border: 0;
+        background: #ffffff;
+        color-scheme: light;
+        transition: filter 0.25s;
+      }
+
+      .embed-frame.dark-filter iframe {
+        filter: invert(0.92) hue-rotate(180deg) contrast(0.92) saturate(0.82);
+      }
+
+      .embed-note {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 0 4px 2px;
+        color: rgba(255, 255, 255, 0.42);
+        font-size: 10px;
+        line-height: 1.5;
+        letter-spacing: 0.03em;
+      }
+
+      .embed-note a {
+        color: var(--cyan);
+        text-decoration: none;
+        border-bottom: 1px solid rgba(82, 208, 208, 0.35);
+      }
+
+      .embed-note a:hover {
+        border-bottom-color: var(--cyan);
+      }
+
+      @media (max-width: 640px) {
+        .topbar {
+          padding-top: 16px;
+        }
+        .preview-pill {
+          font-size: 8px;
+          padding: 5px 8px;
+        }
+        main {
+          padding-top: 26px;
+        }
+        .embed-card {
+          border-radius: 20px;
+        }
+        .embed-inner {
+          padding: 10px;
+          border-radius: 19px;
+        }
+        .embed-frame {
+          border-radius: 14px;
+        }
+        .embed-frame iframe {
+          height: 980px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <header class="topbar">
+      <div class="brand">DEVA<span>.PNG</span></div>
+      <span class="preview-pill">Google Forms embed · design preview</span>
+    </header>
+
+    <main>
+      <div class="page-head">
+        <h1><span>// </span>REQUEST A COMMISSION</h1>
+        <p>
+          Same request form you already have, embedded inside the site with a custom frame.
+          The form itself keeps working with Google Forms (responses still go to your Google Sheet).
+        </p>
+      </div>
+
+      <div class="embed-card">
+        <div class="embed-inner">
+          <div class="embed-bar">
+            <span class="embed-label"><span class="embed-dot"></span> Commission request form</span>
+            <div class="embed-actions">
+              <button type="button" class="ghost-btn" id="filterToggle">Dark filter: off</button>
+              <button type="button" class="ghost-btn" id="reloadBtn">Reload form</button>
+            </div>
+          </div>
+
+          <div class="embed-frame" id="embedFrame">
+            <div class="embed-loader" id="embedLoader">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Loading Google Form…</span>
+            </div>
+            <iframe
+              id="googleForm"
+              title="Commission request form"
+              src="https://docs.google.com/forms/d/e/1FAIpQLSfdPYSPRH3Ouj45fY4XzSrcopMfFwJ7sDkUUjo_u7sXoXw73Q/viewform?embedded=true"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+            ></iframe>
+          </div>
+
+          <div class="embed-note">
+            <span>Preview only — if the form doesn't load here, check that sharing is enabled in Google Forms.</span>
+            <a href="https://forms.gle/A9qfzr5umvXJeSFx7" target="_blank" rel="noopener noreferrer">Open in Google Forms ↗</a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const iframe = document.getElementById('googleForm')
+      const loader = document.getElementById('embedLoader')
+      const frame = document.getElementById('embedFrame')
+      const filterToggle = document.getElementById('filterToggle')
+      const reloadBtn = document.getElementById('reloadBtn')
+
+      iframe.addEventListener('load', () => {
+        loader.classList.add('hidden')
+      })
+      // Hide the loader even if Google blocks framing / load event is unreliable.
+      setTimeout(() => loader.classList.add('hidden'), 4500)
+
+      filterToggle.addEventListener('click', () => {
+        const dark = frame.classList.toggle('dark-filter')
+        filterToggle.classList.toggle('active', dark)
+        filterToggle.textContent = dark ? 'Dark filter: on' : 'Dark filter: off'
+      })
+
+      reloadBtn.addEventListener('click', () => {
+        loader.classList.remove('hidden')
+        const src = iframe.src
+        iframe.src = 'about:blank'
+        setTimeout(() => {
+          iframe.src = src
+        }, 120)
+      })
+    </script>
+  </body>
+</html>
