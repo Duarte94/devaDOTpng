@@ -41,10 +41,17 @@ export default function ToSModal({ accepted, onAcceptChange }: Props) {
         role="checkbox"
         aria-checked={accepted}
         aria-label="I have read and accept the terms of service"
-        className={`w-5 h-5 rounded-md border-2 transition-all duration-200 cursor-pointer flex-shrink-0 ${
+        className={`w-5 h-5 rounded-md border-2 transition-all duration-200 cursor-pointer flex-shrink-0 flex items-center justify-center ${
           accepted ? 'bg-cyan border-cyan' : 'border-white/30 hover:border-white/60'
         }`}
-      />
+      >
+        <i
+          className={`fa-solid fa-check text-[11px] text-[#0a0a0a] transition-opacity duration-150 ${
+            accepted ? 'opacity-100' : 'opacity-0'
+          }`}
+          aria-hidden="true"
+        />
+      </button>
 
       <button
         onClick={() => setShowModal(true)}

@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion'
 import GlassCard from './GlassCard'
-import Badge from './Badge'
 import type { ArtworkItem } from '../../api/types'
 import { safeHttpUrl } from '../../lib/url'
 
@@ -59,13 +58,6 @@ export default function ArtworkGrid({ items, onItemClick, className = '' }: Prop
               <div className="absolute bottom-0 left-0 right-0 p-3 translate-y-2 group-hover:translate-y-0 group-focus-within:translate-y-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-300">
                 {!art.username && (
                   <p className="text-white text-sm font-semibold truncate">{art.title}</p>
-                )}
-                {art.tags && (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {art.tags.map((tag) => (
-                      <Badge key={tag} variant="cyan">{tag}</Badge>
-                    ))}
-                  </div>
                 )}
               </div>
             </button>

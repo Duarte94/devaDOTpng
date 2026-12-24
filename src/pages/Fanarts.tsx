@@ -49,7 +49,7 @@ export default function Fanarts() {
         <GlassCard className="p-6 space-y-3">
           <p className="text-white/80 text-base leading-relaxed">
             Share your fanarts or DTIYS on social media with the hashtag{' '}
-            <span className="text-cyan font-semibold">#DevaVerse</span>, and they will be featured in this section.
+            <span className="text-cyan font-semibold">#DevamonArt</span>, and they will be featured in this section.
           </p>
           <p className="text-white/60 text-sm">
             Try to keep it SFW!
@@ -67,7 +67,7 @@ export default function Fanarts() {
           animate={{ opacity: 1 }}
           className="text-white/50 text-center mt-16"
         >
-          No fanarts yet. Be the first to share yours with #DevaVerse!
+          No fanarts yet. Be the first to share yours with #DevamonArt!
         </motion.p>
       ) : (
         <ArtworkGrid

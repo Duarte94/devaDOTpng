@@ -80,7 +80,7 @@ Defined in `src/App.tsx` (all wrapped in `<MotionConfig>` and a `bg-black` flex 
 | `/` | `pages/Home.tsx` | `Hero` + about `GlassCard` + commission/patreon promo cards + waitlist (fetched via `useQuery(fetchWaitlist)`) |
 | `/gallery` | `pages/Gallery.tsx` | `SectionTitle` + `FilterBar` (tag filter) + `ArtworkGrid` + `Pagination` + `Lightbox` |
 | `/commissions` | `pages/Commissions.tsx` | `ToSModal` (accept gate) + request buttons + price list via `fetchPrices` |
-| `/fanarts` | `pages/Fanarts.tsx` | Intro `GlassCard` (#DevaVerse) + `ArtworkGrid` + `Pagination` + `Lightbox` |
+| `/fanarts` | `pages/Fanarts.tsx` | Intro `GlassCard` (#DevamonArt) + `ArtworkGrid` + `Pagination` + `Lightbox` |
 | `/nsfw` | `pages/Nsfw.tsx` | Patreon tier explainer + `PatreonCard` grid via `fetchPatreonTiers` + "Join Now" button |
 | `/terms` | `pages/Terms.tsx` | Renders `tosSections` from `content/tos.tsx` in `GlassCard`s (no API call) |
 | `*` | `pages/NotFound.tsx` | 404 fallback with link home |
