@@ -18,7 +18,7 @@ interface Props {
 export default function Hero({ commissionStatus }: Props) {
   const closed = commissionStatus === 'closed'
   const waitlist = commissionStatus === 'waitlist'
-  const ctaLabel = closed ? 'Commissions closed' : waitlist ? 'Join waitlist' : 'Request now'
+  const ctaLabel = closed ? 'Commissions closed' : waitlist ? 'Join the waitlist' : 'Request now'
   return (
     <div className="relative w-full h-[600px] md:h-[824px] overflow-hidden">
       <picture className="absolute inset-0 w-full h-full">

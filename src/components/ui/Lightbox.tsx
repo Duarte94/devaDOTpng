@@ -117,7 +117,7 @@ export default function Lightbox({ items, index, onClose, onIndexChange }: Props
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-1 inline-flex items-center gap-1.5 text-cyan text-xs md:text-sm hover:underline focus-visible:outline-2 focus-visible:outline-cyan focus-visible:outline-offset-2 rounded"
-                    title="Ver publicación original"
+                    title="View original post"
                   >
                     <span>{current.username}</span>
                     <i className="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true" />

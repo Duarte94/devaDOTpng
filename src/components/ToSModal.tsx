@@ -40,7 +40,7 @@ export default function ToSModal({ accepted, onAcceptChange }: Props) {
         onClick={() => setShowModal(true)}
         role="checkbox"
         aria-checked={accepted}
-        aria-label="I have read and accept the terms of service"
+        aria-label="I have read and accept the Terms of Service"
         className={`w-5 h-5 rounded-md border-2 transition-all duration-200 cursor-pointer flex-shrink-0 flex items-center justify-center ${
           accepted ? 'bg-cyan border-cyan' : 'border-white/30 hover:border-white/60'
         }`}
@@ -58,7 +58,7 @@ export default function ToSModal({ accepted, onAcceptChange }: Props) {
         className="text-white/70 text-sm font-medium bg-transparent border-none cursor-pointer hover:text-white transition-colors text-left"
       >
         I have read and accept the{' '}
-        <span className="text-cyan underline decoration-cyan/40">terms of service</span>.
+        <span className="text-cyan underline decoration-cyan/40">Terms of Service</span>.
       </button>
 
       {createPortal(

@@ -42,7 +42,7 @@ export default function ArtworkGrid({ items, onItemClick, className = '' }: Prop
             <button
               type="button"
               onClick={() => onItemClick(art)}
-              aria-label={`Ver ${art.title}`}
+              aria-label={`View ${art.title}`}
               className="absolute inset-0 block h-full w-full cursor-pointer border-0 bg-transparent p-0 text-left outline-none"
             >
               <img
@@ -70,7 +70,7 @@ export default function ArtworkGrid({ items, onItemClick, className = '' }: Prop
                   onContextMenu={(e) => e.preventDefault()}
                   onDragStart={(e) => e.preventDefault()}
                   className="absolute bottom-2 left-2 z-10 rounded-2xl border border-white/5 bg-[#141414] px-2 py-0.5 text-xs text-white/80 no-underline transition-colors hover:text-cyan hover:underline focus-visible:outline-2 focus-visible:outline-cyan focus-visible:outline-offset-2"
-                  title="Ver publicación original"
+                  title="View original post"
                 >
                   {art.username}
                 </a>

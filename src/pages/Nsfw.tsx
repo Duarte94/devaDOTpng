@@ -32,10 +32,10 @@ export default function Nsfw() {
             Become a Patron to access exclusive content, such as early access to illustrations, work-in-progress (WIP) shots, and uncensored versions of my artwork.
           </p>
           <p className="text-white/70 text-sm leading-relaxed">
-            You will also be able to participate in polls to decide upcoming characters, get special discounts on commissions, and have more chances in raffles.
+            You will also be able to vote in polls to decide upcoming characters, get special discounts on commissions, and improve your odds in raffles.
           </p>
           <p className="text-white/70 text-sm leading-relaxed">
-            If you would like to support my work without accessing NSFW content, there is an SFW option available just for you.<br />Thank you for supporting me!
+            If you would like to support my work without accessing NSFW content, there is an SFW option available just for you.<br />Thank you for your support!
           </p>
         </GlassCard>
       </motion.div>
@@ -74,7 +74,7 @@ export default function Nsfw() {
         transition={{ duration: 0.3, delay: 0.25 }}
         className="text-white/60 text-xs text-center mt-6 leading-relaxed"
       >
-        *PayPal fee not included for the discount calculation.<br /><br />
+        *PayPal fees are not included in the discount calculation.<br /><br />
         Sketch / Flat: 30% OFF.<br />
         Full render: 15% OFF.
       </motion.p>

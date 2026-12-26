@@ -1,5 +1,5 @@
 [
-  { "label": "Extra character half/full", "percent": 50 },
-  { "label": "Headshot", "percent": 50 },
+  { "label": "Extra character (Half body / Full body)", "percent": 50 },
+  { "label": "Additional headshot", "percent": 50 },
   { "label": "2 or more headshots", "percent": 25 }
 ]

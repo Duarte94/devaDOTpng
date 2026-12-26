@@ -48,7 +48,7 @@ export default function Fanarts() {
       >
         <GlassCard className="p-6 space-y-3">
           <p className="text-white/80 text-base leading-relaxed">
-            Share your fanarts or DTIYS on social media with the hashtag{' '}
+            Share your fanart or DTIYS entries on social media with the hashtag{' '}
             <span className="text-cyan font-semibold">#DevamonArt</span>, and they will be featured in this section.
           </p>
           <p className="text-white/60 text-sm">

@@ -43,7 +43,7 @@ export default function Home() {
           <GlassCard className="p-8">
             <p className="text-cyan text-lg font-semibold mb-4">About me:</p>
             <p className="text-white/70 text-sm leading-relaxed">
-              Hi! I'm from Argentina and I love drawing and playing videogames.<br />
+              Hi! I'm from Argentina and I love drawing and playing video games.<br />
               I started by copying my favorite characters from anime series, and over time, that passion grew into creating my own characters, poses, and a style that continues to evolve with every piece.<br />
               My goal is to help bring your ideas to life with creativity and attention to detail.
             </p>
@@ -81,7 +81,7 @@ export default function Home() {
                 </p>
                 <div className="mt-6">
                   <Button to="/commissions" variant="primary" className="h-10 px-6 text-sm">
-                    +Info
+                    + Info
                   </Button>
                 </div>
               </div>
